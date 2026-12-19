@@ -1,0 +1,260 @@
+#concerts {
+  scroll-margin-top: var(--head);
+}
+.programme-bar,
+.date-scroll,
+.ribbon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.programme-bar {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 18px;
+}
+.date-scroll {
+  flex: 1;
+  gap: 4px;
+}
+.date-scroll > button {
+  width: 26px;
+  flex: none;
+}
+.ribbon {
+  position: relative;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 5px;
+  gap: 8px;
+}
+.ribbon button {
+  flex: none;
+  min-height: 42px;
+  font-size: 0.92rem;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+}
+.ribbon button span {
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.ribbon button.current span {
+  color: inherit;
+}
+.ribbon button.current {
+  border-color: var(--orange);
+}
+.programme-switch {
+  font-size: 0.82rem;
+  color: var(--mute);
+  gap: 5px;
+}
+.programme-switch svg {
+  width: 15px;
+}
+.chips {
+  padding-top: 14px;
+}
+.chips .outline {
+  min-height: 35px;
+  font-size: 0.86rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.notice {
+  padding: 44px 0;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  font-size: 1.25rem;
+}
+.notice.stale {
+  padding: 14px 0;
+  font-size: 1rem;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rail,
+.browse {
+  margin-top: 30px;
+}
+.rail-head .row {
+  gap: 9px;
+}
+.rail-head .circle {
+  min-height: 38px;
+  width: 38px;
+}
+.see {
+  color: var(--accent);
+  margin-right: 12px;
+  font-size: 0.9rem;
+}
+.track,
+.venues {
+  --gap: 20px;
+  --cols: 5;
+  display: grid;
+  gap: var(--gap);
+  grid-auto-columns: calc((100% + var(--gap)) / var(--cols) - var(--gap));
+  grid-auto-flow: column;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding: 14px 6px 12px;
+  margin: 3px -6px 0;
+}
+.track article {
+  scroll-snap-align: start;
+}
+.expanded,
+.venues {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  row-gap: 28px;
+}
+.venues {
+  --cols: 3;
+}
+.venues button {
+  padding: 24px;
+  border-radius: 16px;
+  gap: 18px;
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.venues button > svg:first-child {
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.25;
+  color: var(--accent);
+}
+.venues button > svg:last-child {
+  margin-left: auto;
+}
+.venues h3 {
+  font-size: 1.8rem;
+  margin: 0;
+}
+.venues p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+}
+.browse > .row {
+  margin-top: 22px;
+}
+@media (max-width: 1100px) {
+  .track {
+    --cols: 4;
+    --gap: 16px;
+  }
+  .venues {
+    --cols: 2;
+  }
+  .programme-bar {
+    gap: 8px;
+  }
+  .programme-switch {
+    max-width: 112px;
+  }
+}
+@media (max-width: 900px) {
+  .track {
+    --cols: 3;
+  }
+  .programme-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px 14px;
+    padding: 14px 0;
+  }
+  .date-scroll {
+    grid-area: 2/1/3/-1;
+  }
+  .programme-switch {
+    max-width: none;
+    justify-self: end;
+  }
+  .filter-button {
+    justify-self: start;
+  }
+  .venues button {
+    padding: 16px;
+    gap: 12px;
+  }
+  .venues h3 {
+    font-size: 1.5rem;
+  }
+}
+@media (max-width: 700px) {
+  .programme-bar {
+    gap: 5px 8px;
+    padding: 10px 0;
+  }
+  .programme-switch {
+    font-size: 0.74rem;
+    text-align: right;
+  }
+  .date-scroll > button {
+    display: none;
+  }
+  .ribbon {
+    padding: 4px 0;
+    gap: 6px;
+  }
+  .ribbon button {
+    padding: 0 13px;
+    gap: 6px;
+    font-size: 0.87rem;
+  }
+  .programme-bar .picker,
+  .filter-button {
+    font-size: 0.8rem;
+    gap: 5px;
+    padding: 0 10px;
+    min-height: 40px;
+  }
+  .programme-bar .picker svg:last-of-type {
+    display: none;
+  }
+  .track,
+  .venues {
+    --cols: 2;
+    --gap: 12px;
+  }
+  .track:not(.expanded) {
+    grid-auto-columns: min(53%, 222px);
+  }
+  .venues {
+    --cols: 1;
+  }
+  .rail,
+  .browse {
+    margin-top: 20px;
+  }
+  .rail-head .circle {
+    display: none;
+  }
+  .see {
+    font-size: 0.82rem;
+    margin: 0;
+    gap: 5px;
+  }
+  .rail-head {
+    gap: 6px;
+  }
+  .rail-head h2,
+  .browse h2 {
+    font-size: clamp(1.7rem, 7.7vw, 2.15rem);
+  }
+  .track {
+    padding-top: 9px;
+  }
+}
