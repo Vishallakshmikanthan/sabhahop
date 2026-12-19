@@ -377,6 +377,12 @@ function App() {
                 date={date}
                 change={change}
                 open={actions.open}
+                explore={() => {
+                  go(pages[0]);
+                  requestAnimationFrame(() =>
+                    document.querySelector("#concerts")?.scrollIntoView(),
+                  );
+                }}
                 sandbox={sandbox}
               />
             </div>
