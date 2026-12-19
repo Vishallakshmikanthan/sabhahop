@@ -31,6 +31,7 @@ import {
   mentions,
   type ConcertActions,
 } from "./Concert";
+import { Gallery } from "./Gallery";
 import "./explore.css";
 export const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 function Rail({
@@ -391,26 +392,10 @@ export function Explore({
             </section>
           )}
           {!!available.length && (
-            <section className="browse">
-              <h2>Browse by Instrument</h2>
-              <div className="row">
-                {available.map((i) => (
-                  <button
-                    key={i.name}
-                    className="outline"
-                    onClick={() =>
-                      narrow(
-                        filters,
-                        i.name,
-                        matches.filter((e) => mentions(e, i.name)),
-                      )
-                    }
-                  >
-                    {i.name} <ArrowRight />
-                  </button>
-                ))}
-              </div>
-            </section>
+            <Gallery
+              events={matches}
+              browse={(name, events) => narrow(filters, name, events)}
+            />
           )}
         </>
       )}
