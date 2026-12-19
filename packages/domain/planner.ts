@@ -1,16 +1,21 @@
 import { z } from "zod";
 import type { Show } from "./model";
-export const request = z.object({
-  date: z.iso.date(),
-  from: z.int().min(0).max(1440).default(0),
-  to: z.int().min(0).max(1440).default(1440),
-  pin: z.string().optional(),
-  delay: z.string().optional(),
-  previous: z.array(z.string()).max(2).default([]),
-  interests: z.array(z.string()).max(100).default([]),
-  admission: z.string().optional(),
-  sandbox: z.boolean().default(false),
-});
+export const request = z
+  .object({
+    date: z.iso.date(),
+    from: z.int().min(0).max(1440).default(0),
+    to: z.int().min(0).max(1440).default(1440),
+    pin: z.string().optional(),
+    delay: z.string().optional(),
+    previous: z.array(z.string()).max(2).default([]),
+    interests: z.array(z.string()).max(100).default([]),
+    admission: z.string().optional(),
+    sandbox: z.boolean().default(false),
+  })
+  .refine(({ from, to }) => from < to, {
+    message: "Choose an end time after the start time",
+    path: ["to"],
+  });
 export type Plan = z.infer<typeof request>;
 export function travel(a: Show, b: Show) {
   if (a.venue === b.venue) return 0;

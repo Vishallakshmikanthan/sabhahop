@@ -104,3 +104,10 @@ test("Delay retains pin, excludes unknown end, respects exact buffer and current
     assert.equal(plan([other, shows[2]], opts).shows.length, 2 - diff);
   }
 });
+test("Reject empty or reversed planning windows", () => {
+  for (const to of [719, 720])
+    assert.equal(
+      request.safeParse({ date: base.date, from: 720, to }).success,
+      false,
+    );
+});
