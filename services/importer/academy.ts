@@ -118,7 +118,8 @@ async function download(old: Snapshot) {
       signal: AbortSignal.timeout(10000),
     }).catch(() => null);
     if (!res || res.status >= 500) {
-      await new Promise((r) => setTimeout(r, 500 * 2 ** n));
+      await res?.body?.cancel();
+      if (n < 2) await new Promise((r) => setTimeout(r, 500 * 2 ** n));
       continue;
     }
     const checked = new Date().toISOString();
@@ -129,7 +130,10 @@ async function download(old: Snapshot) {
         stale: false,
         events: old.events.map((e) => ({ ...e, checked })),
       };
-    if (!res.ok || !res.body) throw Error("Publisher unavailable");
+    if (!res.ok || !res.body) {
+      await res.body?.cancel();
+      throw Error("Publisher unavailable");
+    }
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const c of res.body as unknown as AsyncIterable<Uint8Array>) {
