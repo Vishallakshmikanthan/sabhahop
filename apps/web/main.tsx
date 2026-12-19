@@ -156,6 +156,15 @@ function App() {
     [q, search] = useState(""),
     [filters, filter] = useState<Record<string, string>>({}),
     [version, refresh] = useState(0);
+  useEffect(() => {
+    if (!menu) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]"))
+        toggle("");
+    }
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [menu]);
   const samples = import.meta.env.DEV || import.meta.env.VITE_DEMO === "true";
   const [sample, setSample] = useSaved("demo", samples);
   const sandbox = sample && samples;
@@ -271,6 +280,7 @@ function App() {
           <button
             className="circle"
             aria-label="Account"
+            aria-expanded={menu === "account"}
             onClick={() => toggle(menu === "account" ? "" : "account")}
           >
             <UserRound />
@@ -278,6 +288,7 @@ function App() {
           <button
             className="mobile"
             aria-label="Menu"
+            aria-expanded={menu === "nav"}
             onClick={() => toggle(menu ? "" : "nav")}
           >
             {menu ? <X /> : <Menu />}
@@ -354,6 +365,7 @@ function App() {
                       "outline " +
                       (choices.some((k) => filters[k]) ? "active" : "")
                     }
+                    aria-expanded={menu === "filters"}
                     onClick={() => toggle(menu === "filters" ? "" : "filters")}
                   >
                     <SlidersHorizontal /> Filters
@@ -364,6 +376,8 @@ function App() {
                 <div className="row">
                   <input
                     id="query"
+                    type="search"
+                    aria-label="Search artist, instrument or sabha"
                     placeholder="Search artist, instrument or sabha"
                     value={q}
                     onChange={(e) => search(e.target.value)}
