@@ -111,3 +111,22 @@ test("Reject empty or reversed planning windows", () => {
       false,
     );
 });
+test("Plan selection is stable across source row order", () => {
+  const a = { ...shows[1], id: "A" },
+    b = { ...a, id: "B" };
+  for (const list of [
+    [a, b],
+    [b, a],
+  ])
+    assert.equal(
+      plan(list, request.parse({ date: base.date })).shows[0].id,
+      "A",
+    );
+});
+test("Unsupported transfers cannot enter an automatic plan", () => {
+  const other = { ...shows[2], area: "Unsurveyed", venue: "Other hall" };
+  assert.deepEqual(
+    plan([shows[1], other], opts).shows.map((e) => e.id),
+    ["pin"],
+  );
+});
