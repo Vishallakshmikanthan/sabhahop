@@ -3,6 +3,7 @@ from math import sin,cos,pi,tau
 from mathutils import Vector
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
+models='models' in sys.argv
 s=b.context.scene
 b.ops.object.select_all(action='SELECT')
 b.ops.object.delete()
@@ -73,14 +74,14 @@ def mesh(v,f,m,pos=(0,0,0)):
 def lat(pos,profile,m,N=64):
  return mesh([(r*cos(i*tau/N),r*sin(i*tau/N),z) for z,r in profile for i in range(N)],[(j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i) for j in range(len(profile)-1) for i in range(N)],m,pos)
 def ball(pos,scale,m):
- o=lat(pos,[(sin(i*pi/16),cos(i*pi/16)) for i in range(-8,9)],m,32)
+ o=lat(pos,[(sin(i*pi/16),cos(i*pi/16)) for i in range(-8,9)],m,12 if models else 32)
  o.scale=scale
  return o
 def line(points,r,m,loop=False):
  d=b.data.curves.new(m.name,'CURVE')
  d.dimensions='3D'
  d.bevel_depth=r
- d.bevel_resolution=2
+ d.bevel_resolution=0 if models else 2
  a=d.splines.new('POLY')
  a.points.add(len(points)-1)
  for p,q in zip(a.points,points):p.co=(*q,1)
@@ -205,6 +206,27 @@ def render(name,x,y):
  s.render.resolution_y=y
  s.render.filepath=str(root/'apps/web/public'/(name+'.webp'))
  b.ops.render.render(write_still=True)
+def export_model(name,parent):
+ # Export the original group transforms. Bake ambient shading and a light
+ # grain into vertex colours, independent of the realtime key light.
+ folder=root/'.local'/'models'
+ folder.mkdir(parents=True,exist_ok=True)
+ for o in list(s.objects):
+  o.select_set(o.parent==parent)
+  if o.parent!=parent:continue
+  m=o.data.materials[0]
+  p=next(x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED')
+  for link in list(p.inputs['Base Color'].links):m.node_tree.links.remove(link)
+  if o.type!='MESH':continue
+  colors=o.data.color_attributes.new(name="Tone",type='BYTE_COLOR',domain='POINT')
+  for v in o.data.vertices:
+   x,y,z=v.co
+   ambient=.76+.24*v.normal.z
+   if m in (w,top,floor):
+    ambient*=.88+.12*sin(11*x+33*y+5*sin(17*z))
+   colors.data[v.index].color=(ambient,ambient,ambient,1)
+ b.ops.export_scene.gltf(filepath=str(folder/(name+'.glb')),use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
+if models:export_model('veena',veena)
 if 'preview' in sys.argv:render('draft',770,448)
 else:
  if 'cards' not in sys.argv:
@@ -222,7 +244,8 @@ else:
   cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
   cam.data.ortho_scale=5.5
   def card(name):
-   if 'hall' not in sys.argv:render(name,576,414)
+   if models:export_model(name,g)
+   elif 'hall' not in sys.argv:render(name,576,414)
    for o in g.children:o.hide_render=True
   g=group('Mridangam')
   g.rotation_euler=(.35,1.28,.35)
@@ -295,4 +318,5 @@ else:
    for link in list(p.inputs['Base Color'].links):m.node_tree.links.remove(link)
    p.inputs['Base Color'].default_value=(*c,1)
   for o in list(s.objects):o.select_set(o.parent==g)
-  b.ops.export_scene.gltf(filepath=str(root/'apps/web/public/hall.glb'),use_selection=True,export_apply=True)
+  if models:export_model('hall',g)
+  else:b.ops.export_scene.gltf(filepath=str(root/'apps/web/public/hall.glb'),use_selection=True,export_apply=True)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { loadModel } from "./scene";
 import { layout, type Seat } from "../../packages/domain/model";
 export default function Sightline({ seat }: { seat: Seat }) {
   const ref = useRef<HTMLDivElement>(null),
@@ -46,14 +46,12 @@ export default function Sightline({ seat }: { seat: Seat }) {
         }
       });
     }
-    new GLTFLoader().load(
-      "/hall.glb",
-      ({ scene: hall }) => {
+    loadModel("hall").then(
+      (hall) => {
         if (dead) return dispose(hall);
         scene.add(hall);
         draw();
       },
-      undefined,
       () => set(true),
     );
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
