@@ -31,6 +31,22 @@ try {
     )
       throw Error("overflow " + width);
   }
+  assert.equal(await p.locator(".hero canvas").count(), 0);
+  if (!process.env.URL) {
+    await p.getByText("No published programme yet.").waitFor();
+    await p.getByRole("button", { name: "Seat preview Demo" }).click();
+    await p.getByText("Illustrative demo only. Booking is disabled.").waitFor();
+    await p.locator(".seat.Preview").first().click();
+    assert.equal(await p.locator(".seat.Selected").count(), 1);
+    assert.equal(
+      await p.getByRole("button", { name: "Hold and continue" }).count(),
+      0,
+    );
+    assert.equal(
+      await p.getByRole("button", { name: "Confirm free RSVP" }).count(),
+      0,
+    );
+  }
   await p.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {
       get() {

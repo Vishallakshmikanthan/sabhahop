@@ -25,6 +25,7 @@ try {
     );
   };
   await p.goto("http://127.0.0.1:" + (process.env.SANDBOX_PORT || "5198"));
+  await p.getByLabel("Choose concert date").selectOption("2026-12-19");
   await click("Switch theme");
   await snap("light");
   await click("Seat preview Demo");
@@ -46,6 +47,14 @@ try {
   await p.getByText("Simulate payment").click();
   await visible("Manual entry code");
   await snap("tickets");
+  await click("Explore");
+  await p.locator(".rail").first().locator(".card").nth(4).click();
+  await click("Buy general admission");
+  await p.getByLabel("Places", { exact: true }).selectOption("2");
+  await click("Hold and continue");
+  await visible("Simulate payment · ₹600");
+  await p.getByText("Simulate payment").click();
+  await visible("2 places");
   await click("Menu");
   await click("My Plan");
   await p.getByLabel("Protect a concert").selectOption({ index: 4 });

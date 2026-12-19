@@ -313,6 +313,8 @@ export function Booking({
               <label>
                 Places
                 <select
+                  aria-label="Places"
+                  disabled={busy}
                   value={qty}
                   onChange={(e) => {
                     count(+e.target.value);
@@ -324,7 +326,7 @@ export function Booking({
                   ))}
                 </select>
               </label>
-              <p>{stock?.remaining} remaining</p>
+              {stock && <p>{stock.remaining} remaining</p>}
             </>
           )}
         </section>
@@ -352,7 +354,7 @@ export function Booking({
               <p className="policy">Choose your seats to continue.</p>
             )
           ) : (
-            <p>
+            <p className="quantity">
               {qty} × {cash(e.price!)}
             </p>
           )}
