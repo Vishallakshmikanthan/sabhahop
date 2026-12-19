@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { clock, times, when, type Show } from "../../packages/domain/model";
-import { admission } from "./programme";
+import { admission, provenance } from "./programme";
 import "./concert.css";
 
 export const instruments = [
@@ -103,6 +103,9 @@ export function ConcertCard({
             <MapPin />
             {e.venue}
           </span>
+          <small className="card-kind">
+            {provenance(e, import.meta.env.DEV)}
+          </small>
         </div>
       </button>
       <button

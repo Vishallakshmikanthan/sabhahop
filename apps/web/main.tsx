@@ -92,7 +92,7 @@ function App() {
       : page.startsWith("event/sample-") ||
         page.startsWith("event/org-") ||
         sample);
-  const { items, feed, retry } = useCatalogue(sandbox);
+  const { items, feed, meta, retry } = useCatalogue(sandbox);
   const id = page.split("/")[1];
   const booking = page.startsWith("book/");
   const event =
@@ -336,6 +336,7 @@ function App() {
             key={String(sandbox)}
             items={items}
             feed={feed}
+            meta={meta}
             retry={retry}
             date={date}
             choose={change}
@@ -430,7 +431,9 @@ function App() {
         </Sheet>
       )}
       <footer className="wrap">
-        SabhaHop · Chennai, India{" "}
+        <span>
+          SabhaHop · <span lang="ta">சென்னை மார்கழி</span> · Chennai, India
+        </span>
         <button onClick={() => go(pages[1])}>
           My Plan <ArrowRight />
         </button>

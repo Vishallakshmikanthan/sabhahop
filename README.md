@@ -2,6 +2,8 @@
 
 A Margazhi concert planner for Chennai. Build a two-show day, protect a favourite and see what changes when a concert runs late.
 
+**Live AWS deployment (Winter Hacks):** [SabhaHop on AWS Amplify](https://main.d1fek6hh19s2qr.amplifyapp.com) · [Public API (`GET /events`)](https://98c5qzkx5c.execute-api.ap-south-1.amazonaws.com/events?limit=5) · [Submission write-up & AWS proof](docs/SUBMISSION.md)
+
 ## Run locally
 
 Use Node 24 and npm. From the repository root run these commands.
@@ -62,6 +64,6 @@ Read [decisions and operating limits](docs/OPERATIONS.md) and [the demo script](
 
 ## Credits
 
-The design and engineering briefs came from the project owner. OpenAI Codex assisted with implementation, tests and Blender scripting. The posters use original Blender Cycles artwork. The stage and gallery load compressed versions of the same instrument models on demand. See the [asset sources, rendering notes and regeneration steps](art/README.md).
+The design and engineering briefs came from the project owner. OpenAI Codex and Google Antigravity assisted with implementation, verification, AWS deployment checks, tests and Blender scripting. The posters use original Blender Cycles artwork. The stage and gallery load compressed versions of the same instrument models on demand. See the [asset sources, rendering notes and regeneration steps](art/README.md).
 
 The website bundles DM Sans, Instrument Serif and Noto Sans Tamil via Fontsource under the SIL Open Font License. Lucide supplies interface icons. See [third-party notices](apps/web/public/licenses.txt). The [Music Academy programme](https://musicacademymadras.in/100th-annual-concerts-2026/) remains the publisher's source. No publisher HTML, artist photos, recordings or sales inventory ship with this repository.

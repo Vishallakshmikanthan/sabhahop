@@ -3,10 +3,21 @@ import type { Show } from "../../packages/domain/model";
 import { api } from "./client";
 import { demo } from "./demo";
 import type { Feed } from "./programme";
+export type SyncMeta = {
+  run?: string;
+  checked?: string;
+  version?: string;
+  total?: number;
+};
 export function useCatalogue(sandbox: boolean) {
-  const [state, set] = useState<{ events: Show[]; feed: Feed }>({
+  const [state, set] = useState<{
+    events: Show[];
+    feed: Feed;
+    meta: SyncMeta;
+  }>({
     events: [],
     feed: "loading",
+    meta: {},
   });
   const [version, refresh] = useState(0);
   useEffect(() => {
@@ -24,7 +35,16 @@ export function useCatalogue(sandbox: boolean) {
           throw Error("Missing page");
         events.push(...page.events);
       } while (events.length < page.total);
-      set({ events, feed: page.stale ? "stale" : "ready" });
+      set({
+        events,
+        feed: page.stale ? "stale" : "ready",
+        meta: {
+          run: page.run,
+          checked: page.checked,
+          version: page.version,
+          total: page.total,
+        },
+      });
     }
     load().catch(() => {
       if (!cancelled)
@@ -47,6 +67,7 @@ export function useCatalogue(sandbox: boolean) {
   return {
     items,
     feed: sandbox ? ("ready" as const) : state.feed,
+    meta: sandbox ? undefined : state.meta,
     retry: () => {
       set((prev) => ({ ...prev, feed: "loading" }));
       refresh((v) => v + 1);

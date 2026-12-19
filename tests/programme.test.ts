@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo } from "../apps/web/demo";
-import { programme, admission } from "../apps/web/programme";
+import { programme, admission, provenance } from "../apps/web/programme";
 const date = "2026-12-31";
 test("a provider state takes precedence over date and filter misses", () => {
   for (const feed of ["loading", "error", "stale", "ready"] as const) {
@@ -44,4 +44,16 @@ test("imported schedules do not inherit demo offers", () => {
     "Check admission",
   );
   assert.equal(admission(demo[1]), "Free RSVP");
+});
+test("event cards distinguish published schedules, bookable shows and organizer websites", () => {
+  assert.equal(
+    provenance({ ...demo[0], source: "https://example.org" }, true),
+    "Published schedule",
+  );
+  assert.equal(provenance(demo[0], true), "Book on SabhaHop");
+  assert.equal(provenance(demo[0], false), "Demo preview");
+  assert.equal(
+    provenance({ ...demo[0], mode: "Listing" }, true),
+    "Organizer website",
+  );
 });

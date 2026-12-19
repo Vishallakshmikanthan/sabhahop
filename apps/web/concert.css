@@ -181,6 +181,10 @@
 .card-info svg {
   width: 15px;
 }
+.card-kind {
+  font-size: 0.68rem;
+  letter-spacing: 0.9px;
+}
 .quick {
   top: 44%;
   right: 10px;

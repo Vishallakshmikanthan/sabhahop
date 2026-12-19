@@ -32,6 +32,7 @@ import {
   type ConcertActions,
 } from "./Concert";
 import { Gallery } from "./Gallery";
+import type { SyncMeta } from "./useCatalogue";
 import "./explore.css";
 export const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 function Rail({
@@ -148,6 +149,7 @@ function FilterSheet({
 export function Explore({
   items,
   feed,
+  meta,
   retry,
   date,
   choose,
@@ -160,6 +162,7 @@ export function Explore({
 }: {
   items: Show[];
   feed: Feed;
+  meta?: SyncMeta;
   retry: () => void;
   date: string;
   choose: (d: string) => void;
@@ -314,6 +317,25 @@ export function Explore({
             </button>
           )}
           <button onClick={clear}>Clear filters</button>
+        </div>
+      )}
+      {!sandbox && meta?.run && (
+        <div className="sync-meta">
+          <span>
+            Published schedule · AWS Lambda sync run <code>{meta.run}</code>
+            {meta.checked
+              ? " · Checked " +
+                new Date(meta.checked).toLocaleString("en-IN", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: "Asia/Kolkata",
+                }) +
+                " IST"
+              : ""}
+          </span>
+          <a href={academy} target="_blank" rel="noreferrer">
+            Organizer website <ArrowUpRight />
+          </a>
         </div>
       )}
       {status !== "ready" && (
