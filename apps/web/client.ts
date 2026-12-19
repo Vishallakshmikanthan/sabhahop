@@ -1,13 +1,28 @@
 import { useState } from "react";
 export function useSaved<T>(key: string, initial: T): [T, (v: T) => void] {
-  const [value, set] = useState<T>(
-    () => JSON.parse(localStorage.getItem(key) ?? "null") ?? initial,
-  );
+  const [value, set] = useState<T>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+      if (
+        saved === null ||
+        typeof saved !== typeof initial ||
+        Array.isArray(saved) !== Array.isArray(initial)
+      )
+        return initial;
+      return saved;
+    } catch {
+      return initial;
+    }
+  });
   return [
     value,
     (v) => {
-      localStorage.setItem(key, JSON.stringify(v));
       set(v);
+      try {
+        localStorage.setItem(key, JSON.stringify(v));
+      } catch {
+        // Browsers may deny persistence. Keep the current tab usable.
+      }
     },
   ];
 }
