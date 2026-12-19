@@ -1,0 +1,14 @@
+create table if not exists organization(id text primary key,name text,verified boolean default false,paid boolean default false);
+create table if not exists membership(actor text,org text references organization,role text check(role in ('owner','manager','finance','door')),primary key(actor,org));
+create table if not exists performance(id text primary key, org text references organization, data jsonb not null, capacity int check(capacity between 1 and 1000),state text not null,rev int default 1);
+create table if not exists assignment(actor text,event text references performance,primary key(actor,event));
+create table if not exists sale(id text primary key,actor text not null,event text references performance,request text not null,snapshot jsonb not null,amount int check(amount>=0),status text not null,expires timestamptz not null,provider text unique,unique(actor,request));
+create index if not exists inventory on sale(event,status,expires);
+create table if not exists ticket(id text primary key,sale text references sale,seat text,digest text unique,state text,unique(sale,seat));
+create table if not exists check_in(ticket text primary key references ticket,actor text,created timestamptz default now());
+create table if not exists audit_event(id bigserial primary key,actor text,entity text,action text,data jsonb,created timestamptz default now());
+create table if not exists webhook_inbox(id text primary key,payload jsonb,processed boolean default false);
+create table if not exists ledger_entry(ref text primary key,sale text references sale,kind text,amount int,created timestamptz default now());
+create table if not exists outbox(id bigserial primary key,kind text,entity text,data jsonb,created timestamptz default now(),sent timestamptz);
+create table if not exists refund(sale text primary key references sale,amount int,reason text,provider text unique,confirmed boolean default false);
+create table if not exists transfer(ref text primary key,org text references organization,amount int,state text);

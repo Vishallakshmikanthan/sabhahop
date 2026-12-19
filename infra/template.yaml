@@ -1,0 +1,111 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  WebsiteOrigin:
+    Type: String
+    Default: http://127.0.0.1:5198
+  AcademyAllowed:
+    Type: String
+    Default: 'no'
+    AllowedValues: ['no','yes']
+  ScheduleEnabled:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [ENABLED, DISABLED]
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Handler: index.handler
+    MemorySize: 512
+    Timeout: 15
+    Environment:
+      Variables:
+        TABLE: !Ref Catalogue
+Resources:
+  Catalogue:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+  PublicApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref WebsiteOrigin
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 25
+        ThrottlingRateLimit: 10
+  ReadApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/api/
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt Catalogue.Arn
+      Events:
+        List:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PublicApi, Path: /events, Method: GET}
+        Detail:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PublicApi, Path: '/events/{id}', Method: GET}
+        Plan:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PublicApi, Path: /plans, Method: POST}
+        Repair:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PublicApi, Path: /plans/replan, Method: POST}
+  Importer:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/importer/
+      Timeout: 60
+      Environment:
+        Variables:
+          ACADEMY_ALLOWED: !Ref AcademyAllowed
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt Catalogue.Arn
+      Events:
+        Refresh:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(12 hours)
+            State: !Ref ScheduleEnabled
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+  ImportErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref Importer
+Outputs:
+  Endpoint:
+    Value: !Sub 'https://${PublicApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  ImportFunction:
+    Value: !Ref Importer
+  CatalogueName:
+    Value: !Ref Catalogue

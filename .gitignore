@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+.local/
+.aws-sam/
+*.blend1
+*.log
+
+# Original project briefs stay local.
+/SABHAHOP_MASTER_PLAN.md
+/SabhaHop_Design_Spec.md

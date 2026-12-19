@@ -1,0 +1,43 @@
+{
+  "name": "sabhahop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx services/api/local.ts",
+    "build": "vite build apps/web && node bundle.mjs",
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "lint": "eslint apps services packages tests",
+    "import": "tsx services/importer/local.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans-tamil": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "cheerio": "^1.2.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "lucide-react": "^1.94.0",
+    "pg": "^8.23.1",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "zod": "^4.6.7"
+  }
+}
