@@ -214,7 +214,7 @@ export function Explore({
     events.map((e) => <ConcertCard event={e} key={e.id} actions={actions} />);
   const catalogue = feed !== "loading" && feed !== "error";
   return (
-    <div id="concerts">
+    <div id="concerts" className="wrap">
       <h2 className="sr">Explore concerts</h2>
       <div className="programme-bar">
         <label className="picker">

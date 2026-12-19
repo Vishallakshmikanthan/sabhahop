@@ -34,6 +34,7 @@ export function surface(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   failed: () => void,
+  onResize?: () => void,
 ) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
@@ -57,6 +58,7 @@ export function surface(
       Math.min(devicePixelRatio, 1.75, Math.sqrt(1100000 / (w * h))),
     );
     renderer.setSize(w, h, false);
+    onResize?.();
     draw();
   }
   const observer = new ResizeObserver(resize);

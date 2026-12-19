@@ -1,74 +1,60 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { ArrowRight, Armchair } from "lucide-react";
+import { useScene } from "./motion";
+import "./hero.css";
+const load = () => import("./stage").then((m) => m.stage);
 export function Hero({ preview }: { preview: () => void }) {
   const hero = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = hero.current!;
-    if (
-      matchMedia("(prefers-reduced-motion:reduce)").matches ||
-      navigator.hardwareConcurrency < 4
-    )
-      return;
-    let frame = 0,
-      x = 0,
-      y = 0;
-    function update() {
-      frame = 0;
-      el.style.setProperty("--dx", x + "px");
-      el.style.setProperty("--dy", y + Math.min(22, scrollY * 0.06) + "px");
-    }
-    function draw() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    function move(e: PointerEvent) {
-      if (e.pointerType === "mouse") {
-        x = (e.clientX / innerWidth - 0.5) * 19;
-        y = (e.clientY / innerHeight - 0.4) * 10;
-        draw();
-      }
-    }
-    window.addEventListener("scroll", draw);
-    el.addEventListener("pointermove", move);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", draw);
-      el.removeEventListener("pointermove", move);
-    };
-  }, []);
+  useScene(hero, load);
   return (
-    <section ref={hero} className="hero">
+    <section className="hero" ref={hero}>
       <div className="art">
-        <img className="stage" alt="" src="/stage.webp" />
-        <div className="glow" />
+        <img className="stage" alt="" fetchPriority="high" src="/stage.webp" />
+        <div className="beam" />
         <img
           className="veena"
-          alt="A carved Saraswati veena under brass lamps"
+          alt="Illustration of a Saraswati veena under brass lamps"
+          fetchPriority="high"
           src="/veena.webp"
         />
+        <div className="live" aria-hidden="true" />
+        <div className="wings" />
       </div>
-      <div className="intro">
-        <div className="label">
-          <i /> Chennai · Margazhi 2026
-        </div>
-        <h1>
-          Take your <em>seat.</em>
-        </h1>
-        <p>
-          Discover Carnatic concerts, plan your sabha hops,
-          <br className="wide" /> and find the best seat in the house.
-        </p>
-        <div className="row">
-          <button
-            className="cta"
-            onClick={() =>
-              document.querySelector("#concerts")?.scrollIntoView()
-            }
-          >
-            Explore concerts <ArrowRight />
-          </button>
-          <button className="secondary" onClick={preview}>
-            <Armchair /> Seat preview <small>Demo</small>
-          </button>
+      <svg className="engraving" viewBox="-100 -100 200 200" aria-hidden="true">
+        {Array.from({ length: 48 }, (_, i) => (
+          <path
+            key={i}
+            transform={"rotate(" + i * 7.5 + ")"}
+            d="M0 -99 Q-24 -58 0 -18 Q24 -58 0 -99 M0 -92 Q-20 -65 0 -31 Q20 -65 0 -92"
+          />
+        ))}
+      </svg>
+      <div className="hero-inner wrap">
+        <div className="intro">
+          <div className="label">
+            <i />
+            Chennai · 15 Dec 2026 – 1 Jan 2027
+          </div>
+          <h1>
+            Margazhi, <em>live.</em>
+          </h1>
+          <p>
+            Find concerts, plan your sabha hops
+            <br /> and see the stage from your seat.
+          </p>
+          <div className="row">
+            <button
+              className="cta"
+              onClick={() =>
+                document.querySelector("#concerts")?.scrollIntoView()
+              }
+            >
+              Explore concerts <ArrowRight />
+            </button>
+            <button className="secondary" onClick={preview}>
+              <Armchair /> Seat preview <small>Demo</small>
+            </button>
+          </div>
         </div>
       </div>
     </section>

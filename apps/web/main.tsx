@@ -316,7 +316,7 @@ function App() {
           )}
         </div>
       </header>
-      <main className="wrap">
+      <main>
         <div hidden={page !== pages[0]}>
           <Hero preview={preview} />
           <Explore
@@ -334,7 +334,7 @@ function App() {
             visible={page === pages[0]}
           />
         </div>
-        <div className="page" hidden={page === pages[0]}>
+        <div className="page wrap" hidden={page === pages[0]}>
           {inFlow ? (
             event ? (
               booking &&
