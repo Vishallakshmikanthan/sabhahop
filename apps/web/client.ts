@@ -31,12 +31,16 @@ export async function api(
   body?: unknown,
   method = body ? "POST" : "GET",
 ) {
-  const res = await fetch((import.meta.env.VITE_API_URL || "/api") + path, {
+  const origin = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
+  const res = await fetch(origin + path, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers:
+      body === undefined ? undefined : { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => {
+    throw Error("Service unavailable. Please try again shortly.");
+  });
   if (!res.ok) throw Error(data.error || "Please try again");
   return data;
 }
