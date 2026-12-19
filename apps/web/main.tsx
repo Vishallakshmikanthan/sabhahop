@@ -135,8 +135,16 @@ function Hero({ preview }: { preview: () => void }) {
     </section>
   );
 }
+function currentPage() {
+  try {
+    const name = decodeURIComponent(location.hash.slice(1));
+    return pages.includes(name) ? name : pages[0];
+  } catch {
+    return pages[0];
+  }
+}
 function App() {
-  const [page, setPage] = useState(location.hash.slice(1) || pages[0]),
+  const [page, setPage] = useState(currentPage),
     [theme, setTheme] = useSaved("theme", "dark"),
     [date, setDate] = useSaved("date", dates.includes(today) ? today : day(0)),
     [saved, save] = useSaved<string[]>("saved", []),
@@ -164,8 +172,7 @@ function App() {
   };
   useEffect(() => {
     function back() {
-      const p = decodeURIComponent(location.hash.slice(1));
-      setPage(pages.includes(p) ? p : pages[0]);
+      setPage(currentPage());
       show(null);
       setBook(null);
       toggle("");
