@@ -237,9 +237,7 @@
     --cols: 2;
     --gap: 12px;
   }
-  .track:not(.expanded) {
-    grid-auto-columns: min(53%, 222px);
-  }
+
   .venues {
     --cols: 1;
   }
@@ -264,5 +262,19 @@
   }
   .track {
     padding-top: 9px;
+  }
+}
+
+@media (min-width: 530px) and (max-width: 700px) {
+  .track {
+    --cols: 3;
+  }
+}
+@media (max-width: 370px) {
+  .programme-switch {
+    max-width: 92px;
+  }
+  .track:not(.expanded) {
+    grid-auto-columns: 74%;
   }
 }

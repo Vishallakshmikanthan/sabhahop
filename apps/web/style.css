@@ -21,6 +21,7 @@
   background: var(--bg);
   font-variant-numeric: tabular-nums;
   scroll-behavior: smooth;
+  scroll-padding-bottom: calc(var(--dock) + 8px);
 }
 :root[data-theme="light"] {
   --bg: #fff8ef;
@@ -536,5 +537,16 @@ footer.wrap {
   }
   .concert:is(:hover, :focus-within) img {
     transform: none !important;
+  }
+}
+
+:focus-visible {
+  scroll-margin-block-start: calc(var(--head) + 12px);
+  scroll-margin-block-end: 80px;
+}
+@media (max-width: 960px) {
+  .popup.panel {
+    max-height: calc(100dvh - var(--head) - var(--dock));
+    overflow-y: auto;
   }
 }

@@ -60,7 +60,7 @@ export const turntable: Timeline = (host, request, fail) => {
       if (dead || cache.has(name)) return dispose(group);
       cache.set(name, group);
     }
-    if (art !== name) return;
+    if (dead || art !== name) return;
     const box = new T.Box3().setFromObject(group, true);
     group.position.sub(box.getCenter(new T.Vector3()));
     radius = box.getSize(new T.Vector3()).length() / 2;

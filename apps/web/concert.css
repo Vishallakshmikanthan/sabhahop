@@ -69,8 +69,6 @@
   inset: -9% -19% auto;
   opacity: 0.42;
   mask-image: linear-gradient(black 40%, transparent 82%);
-}
-.print {
   background: url("/rosette.svg") top center/contain no-repeat;
   aspect-ratio: 1;
 }
@@ -348,5 +346,21 @@ dialog[open] {
   }
   .detail h2 {
     font-size: 2.7rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .poster-time {
+    left: 8px;
+    top: 8px;
+    padding: 0 8px;
+    font-size: 0.69rem;
+  }
+  .save,
+  .quick {
+    right: 8px;
+  }
+  .save {
+    top: 8px;
   }
 }

@@ -80,6 +80,8 @@ export const stage: Timeline = (host, request, fail) => {
     },
     destroy() {
       dead = true;
+      for (const prop of ["--opening", "--scroll", "--pointer"])
+        host.style.removeProperty(prop);
       host.removeEventListener("pointermove", pointer);
       host.removeEventListener("pointerleave", reset);
       screen.destroy();
