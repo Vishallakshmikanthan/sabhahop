@@ -12,7 +12,7 @@ try {
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   p.setDefaultTimeout(8000);
-  await p.goto("http://127.0.0.1:5198");
+  await p.goto("http://127.0.0.1:" + (process.env.SANDBOX_PORT || "5198"));
   await click("Seat preview Demo");
   await click("3D view");
   await p.getByText("3D unavailable.", { exact: false }).waitFor();
@@ -30,7 +30,10 @@ try {
   const name = "Test recital " + Date.now();
   await p.getByLabel("artist", { exact: true }).fill(name);
   await click("Save draft");
-  const draft = p.getByText(name, { exact: true }).locator("..");
+  const draft = p
+    .locator(".page")
+    .getByText(name, { exact: true })
+    .locator("..");
   await draft.getByText("Submit for review").click();
   await draft.getByText("Publish", { exact: true }).click();
   await draft.getByText("PUBLISHED", { exact: false }).waitFor();
@@ -40,7 +43,7 @@ try {
   await p.getByText(name, { exact: true }).click();
   await click("RSVP");
   await click("Confirm free RSVP");
-  await p.getByText(name, { exact: true }).waitFor();
+  await p.locator(".pass").getByText(name, { exact: true }).waitFor();
   const token = await p.locator(".pass code").first().textContent();
   await click("Menu");
   await click("For Organizers");

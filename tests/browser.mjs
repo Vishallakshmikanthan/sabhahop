@@ -24,7 +24,7 @@ try {
       name,
     );
   };
-  await p.goto("http://127.0.0.1:5198");
+  await p.goto("http://127.0.0.1:" + (process.env.SANDBOX_PORT || "5198"));
   await click("Switch theme");
   await snap("light");
   await click("Seat preview Demo");
@@ -34,7 +34,7 @@ try {
   await click("Seat list");
   await p.locator(".seat.Available").first().click();
   await click("3D view");
-  await p.waitForSelector("canvas");
+  await p.waitForSelector(".sightline[data-seat]");
   await p.waitForTimeout(900);
   await snap("hall");
   await click("Next");
