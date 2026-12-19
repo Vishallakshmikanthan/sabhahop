@@ -130,3 +130,31 @@ test("Unsupported transfers cannot enter an automatic plan", () => {
     ["pin"],
   );
 });
+test("Catalogue filters apply before pagination and detail reads use stable IDs", () => {
+  const other = {
+    ...base,
+    id: "other",
+    venue: "Other hall",
+    admission: "Ticketed",
+  };
+  const snapshot = { events: [base, other] };
+  const query = new URLSearchParams({
+    date: base.date,
+    venue: other.venue,
+    admission: other.admission,
+    limit: "1",
+  });
+  const result = catalogue("GET", "/events", query, {}, snapshot);
+  assert.ok(result && "events" in result);
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.events, [other]);
+  assert.equal(catalogue("GET", "/events/other", query, {}, snapshot), other);
+  assert.equal(
+    catalogue("GET", "/events/missing", query, {}, snapshot),
+    undefined,
+  );
+  for (const invalid of ["limit=501", "offset=-1", "limit=0", "offset=1.5"])
+    assert.throws(() =>
+      catalogue("GET", "/events", new URLSearchParams(invalid), {}, snapshot),
+    );
+});
