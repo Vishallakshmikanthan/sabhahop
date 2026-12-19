@@ -9,6 +9,14 @@ import {
 import { plan, request } from "../packages/domain/planner";
 import { catalogue } from "../services/api/catalogue";
 import { dates, when } from "../packages/domain/model";
+function enableTestImport(t: import("node:test").TestContext) {
+  const previous = process.env.ACADEMY_ALLOWED;
+  process.env.ACADEMY_ALLOWED = "yes";
+  t.after(() => {
+    if (previous === undefined) delete process.env.ACADEMY_ALLOWED;
+    else process.env.ACADEMY_ALLOWED = previous;
+  });
+}
 const row = (at = "01:30 PM to 03:30 PM") =>
   "<tr><td>" + at + " (Non-ticketed)</td><td>Duo (Vocal)</td></tr>";
 const html = (r = row()) =>
@@ -59,7 +67,7 @@ test("Reject partial, malformed and duplicate programmes", () => {
 });
 test("Failed parse preserves last snapshot and marks stale", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response("bad"));
-  process.env.ACADEMY_ALLOWED = "yes";
+  enableTestImport(t);
   let next = a;
   await assert.rejects(
     sync(a, async (s) => {
@@ -157,4 +165,42 @@ test("Catalogue filters apply before pagination and detail reads use stable IDs"
     assert.throws(() =>
       catalogue("GET", "/events", new URLSearchParams(invalid), {}, snapshot),
     );
+});
+test("A conditional 304 refreshes timestamps without replacing identities", async (t) => {
+  enableTestImport(t);
+  const previous = {
+    ...a,
+    stale: true,
+    etag: '"v1"',
+    modified: "Sat, 19 Dec 2026 08:00:00 GMT",
+    checked: "old",
+  };
+  let headers = new Headers();
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, init: RequestInit) => {
+      headers = new Headers(init.headers);
+      return new Response(null, { status: 304 });
+    },
+  );
+  let next: Snapshot = previous;
+  await sync(
+    previous,
+    async (s) => {
+      next = s;
+    },
+    "run-304",
+  );
+  assert.equal(headers.get("if-none-match"), previous.etag);
+  assert.equal(headers.get("if-modified-since"), previous.modified);
+  assert.equal(next.stale, false);
+  assert.notEqual(next.checked, "old");
+  assert.equal(next.version, a.version);
+  assert.ok(
+    next.events.every(
+      (e, i) => e.id === a.events[i].id && e.checked === next.checked,
+    ),
+  );
+  assert.equal(next.run, "run-304");
 });
