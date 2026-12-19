@@ -1,6 +1,12 @@
 import { useEffect, useState, Fragment } from "react";
 import { Pin, Bookmark, ArrowDown } from "lucide-react";
-import { dates, when, times, type Show } from "../../packages/domain/model";
+import {
+  dates,
+  when,
+  times,
+  clock as displayTime,
+  type Show,
+} from "../../packages/domain/model";
 import { plan, type Plan } from "../../packages/domain/planner";
 import { api, useSaved } from "./client";
 export function Planner({
@@ -164,8 +170,9 @@ export function Planner({
             <select value={pin} onChange={(e) => setPin(e.target.value)}>
               <option value="">No pin</option>
               {shows.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.artist}
+                <option key={e.id} value={e.id} disabled={e.end === null}>
+                  {e.artist} · {displayTime(e.start)} · {e.venue}
+                  {e.end === null ? " · End unconfirmed" : ""}
                 </option>
               ))}
             </select>
@@ -209,7 +216,7 @@ export function Planner({
             {when(e.date)} · {e.artist}
           </button>
           <div className="row">
-            {date === e.date && (
+            {(e.end !== null || pin === e.id) && (
               <button onClick={() => setPin(pin === e.id ? "" : e.id)}>
                 <Pin />
                 {pin === e.id ? "Unpin" : "Pin"}
