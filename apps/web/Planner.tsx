@@ -33,8 +33,9 @@ export function Planner({
     [error, msg] = useState("");
   const shows = items.filter((e) => e.date === date);
   const convert = (v: string) =>
-    Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
-  const clock = (v: number) => new Date(v * 60000).toISOString().slice(11, 16);
+    v ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3)) : NaN;
+  const clock = (v: number) =>
+    Number.isFinite(v) ? new Date(v * 60000).toISOString().slice(11, 16) : "";
   const selected = shows.filter((e) => saved.includes(e.id));
   const prefs: Plan = {
     date,
@@ -171,7 +172,11 @@ export function Planner({
           </label>
         </div>
         <div className="row">
-          <button className="cta" disabled={from >= to} onClick={() => build()}>
+          <button
+            className="cta"
+            disabled={!(from < to)}
+            onClick={() => build()}
+          >
             Build my plan
           </button>
           {before?.shows.length === 2 && (
@@ -185,7 +190,10 @@ export function Planner({
             </button>
           )}
         </div>
-        {error}
+        {!(from < to) && (
+          <p role="alert">Choose both times, with the end after the start.</p>
+        )}
+        {error && <p role="alert">{error}</p>}
       </div>
       <div className="pair">
         {before && timeline(before, after ? "Before" : "Your itinerary")}
