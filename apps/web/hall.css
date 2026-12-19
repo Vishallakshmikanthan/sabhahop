@@ -266,7 +266,7 @@
   border-radius: 6px;
   padding: 5px 9px;
 }
-.sightline span + span {
+.sightline span ~ span {
   left: calc(50% + 12px);
 }
 .sightline.compare:after {
@@ -295,16 +295,6 @@
   }
   .sightline.compare {
     height: 375px;
-  }
-  .sightline.compare:after {
-    width: 100%;
-    height: 2px;
-    left: 0;
-    top: 50%;
-  }
-  .sightline span + span {
-    left: 12px;
-    top: calc(50% + 12px);
   }
 }
 

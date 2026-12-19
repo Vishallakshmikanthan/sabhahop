@@ -14,7 +14,6 @@ label:not(.picker) {
   margin: 2px 0;
 }
 .split,
-.pair,
 .fields {
   display: grid;
   grid-template-columns: 1.65fr 1fr;
@@ -22,12 +21,8 @@ label:not(.picker) {
   align-items: start;
   margin: 18px 0;
 }
-.fields,
-.pair {
+.fields {
   grid-template-columns: 1fr 1fr;
-}
-.pair > section:only-child {
-  grid-column: 1/-1;
 }
 .fields label {
   min-width: 0;
@@ -74,9 +69,6 @@ label:not(.picker) {
 .stack > .cta {
   align-self: start;
 }
-.pair h3 {
-  margin-top: 24px;
-}
 summary {
   cursor: pointer;
 }
@@ -91,16 +83,6 @@ h3,
   }
 }
 @media (max-width: 680px) {
-  .seats {
-    gap: 4px;
-    grid-template-columns: repeat(6, 44px) 14px repeat(6, 44px);
-    overflow-x: auto;
-    padding: 4px 0 10px;
-  }
-  .seats .seat {
-    font-size: 0.77rem;
-  }
-  .pair,
   .fields {
     grid-template-columns: 1fr;
   }

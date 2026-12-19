@@ -2,7 +2,13 @@ import { lazy, Suspense, useState, useEffect, type KeyboardEvent } from "react";
 import { Check, Eye, Accessibility, Clock3, X } from "lucide-react";
 import { layout, type Seat, cash } from "../../packages/domain/model";
 import "./hall.css";
-const Sightline = lazy(() => import("./Sightline"));
+const Sightline = lazy(() =>
+  import("./Sightline").catch(() => ({
+    default: () => (
+      <p role="status">3D unavailable. Use the map or seat list.</p>
+    ),
+  })),
+);
 const sections = [...new Set(layout.seats.map((s) => s.section))];
 function geometry(s: Seat) {
   const depth = s.z - layout.stage[2],
