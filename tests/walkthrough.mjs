@@ -1,20 +1,35 @@
 import { chromium } from "playwright-core";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { once } from "node:events";
-mkdirSync(".local", { recursive: true });
+const ffmpeg = process.env.FFMPEG || "ffmpeg";
+const encoders = spawnSync(ffmpeg, ["-hide_banner", "-encoders"], {
+  encoding: "utf8",
+});
+if (!encoders.stdout?.includes("libx264 "))
+  throw Error("Set FFMPEG to an encoder with libx264 support.");
+mkdirSync(".local/review", { recursive: true });
 const b = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],
 });
 const p = await b.newPage({ viewport: { width: 1440, height: 932 } });
-const url = "http://127.0.0.1:5198";
-await p.goto(url);
+const url = "http://127.0.0.1:" + (process.env.SANDBOX_PORT || "5198");
+// Hold just the initial model until the recorder sees the poster.
+let reveal;
+const ready = new Promise((resolve) => {
+  reveal = resolve;
+});
+await p.route("**/veena.glb", async (route) => {
+  await ready;
+  await route.continue();
+});
+await p.goto(url, { waitUntil: "domcontentloaded" });
 await p.evaluate(() => document.fonts.ready);
 await p.waitForSelector("article");
 await p.getByLabel("Choose concert date").selectOption("2026-12-19");
 const proc = spawn(
-  process.env.FFMPEG || "ffmpeg",
+  ffmpeg,
   [
     "-loglevel",
     "error",
@@ -38,7 +53,7 @@ const proc = spawn(
     "18",
     "-movflags",
     "+faststart",
-    ".local/SabhaHop.mp4",
+    ".local/review/SabhaHop.mp4",
   ],
   { stdio: ["pipe", "inherit", "inherit"] },
 );
@@ -62,46 +77,42 @@ const click = (name) =>
   p.getByRole("button", { name, exact: true }).first().click();
 p.setDefaultTimeout(7000);
 try {
-  await wait(1800);
-  await p.mouse.move(950, 200, { steps: 20 });
-  await click("Explore concerts");
-  await wait(1800);
-  await p.locator("article .save").nth(2).click();
-  await wait(900);
-  await p.locator("article .card").nth(2).click();
-  await wait(2000);
-  await click("Close");
-  await p.evaluate(() => scrollTo(0, 0));
-  await wait(800);
-  await click("My Plan");
-  await p.getByLabel("Protect a concert").selectOption({ index: 4 });
-  await wait(1100);
-  await click("Build my plan");
-  await wait(2700);
-  await click("Simulate 30-minute delay");
-  await wait(4200);
-  await click("Explore");
-  await wait(1200);
-  await click("Seat preview Demo");
-  await wait(1200);
-  await p.locator('.seat.Available[aria-label^="C"]').nth(3).click();
-  await wait(850);
-  await click("3D view");
-  await wait(2600);
-  await click("Next");
-  await wait(1000);
-  await click("Next");
-  await wait(1000);
-  await click("Back to map");
-  await wait(1100);
-  await click("Hold and continue");
-  await wait(2300);
-  await p.getByText("Simulate payment").click();
-  await wait(2800);
-  await click("Explore");
-  await wait(1400);
-  await click("Switch theme");
+  await wait(350);
+  reveal();
+  await p.waitForSelector(".hero[data-ready]");
   await wait(1700);
+  await p.mouse.move(1130, 260, { steps: 12 });
+  await wait(350);
+  await click("Explore concerts");
+  await wait(1250);
+  await p.locator("article .save").nth(2).click();
+  await wait(480);
+  await p.locator("article .card").nth(2).click();
+  await wait(1650);
+  await click("Plan this day");
+  await p.getByLabel("Protect a concert").selectOption({ index: 4 });
+  await click("Build my plan");
+  await wait(1800);
+  await click("Simulate 30-minute delay");
+  await wait(2900);
+  await click("Explore");
+  await wait(620);
+  await click("Seat preview Demo");
+  await wait(850);
+  const choices = p.locator('.seat.Available[aria-label^="B"]');
+  await choices.first().waitFor();
+  const centre = p.locator('.seat.Available[aria-label^="B6 "]');
+  const chair = (await centre.count()) ? centre : choices.first();
+  const seatId = (await chair.getAttribute("aria-label")).split(" ")[0];
+  await chair.click();
+  await wait(700);
+  await click("3D view");
+  await p.waitForSelector('.sightline[data-seat="' + seatId + '"]');
+  await wait(950);
+  await click("Compare seats");
+  await wait(2300);
+  await click("Back to map");
+  await wait(900);
 } finally {
   stop = true;
   await recording;
