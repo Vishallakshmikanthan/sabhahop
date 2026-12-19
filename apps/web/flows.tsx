@@ -1,5 +1,5 @@
-import { useEffect, useState, lazy, Suspense } from "react";
-import { ArrowLeft, Check, Armchair } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Armchair } from "lucide-react";
 import { api } from "./client";
 import {
   layout,
@@ -11,7 +11,7 @@ import {
 } from "../../packages/domain/model";
 export { Planner } from "./Planner";
 export { Organizer } from "./Organizer";
-const Sightline = lazy(() => import("./Sightline"));
+import { Hall } from "./Hall";
 type Order = {
   gateway?: boolean;
   id: string;
@@ -141,7 +141,6 @@ export function Booking({
   const [mode, view] = useState("Map"),
     [selection, pick] = useState<Seat[]>([]),
     [focus, look] = useState(layout.seats[41]),
-    [section, area] = useState("All"),
     [qty, count] = useState(1),
     [stock, set] = useState<{
       seats: Record<string, string>;
@@ -162,9 +161,12 @@ export function Booking({
   async function load() {
     try {
       const s = await api("/events/" + e.id + "/inventory");
+      if (assigned && s.layout !== layout.version)
+        throw Error("Layout mismatch");
       set(s);
       pick((a) => a.filter((t) => !s.seats[t.id]));
     } catch {
+      set(undefined);
       msg("Inventory unavailable. You can still preview the fictional hall.");
     }
   }
@@ -180,7 +182,12 @@ export function Booking({
   }, [sale]);
   function select(s: Seat) {
     look(s);
-    if (stock?.seats[s.id]) return;
+    if (stock?.seats[s.id] || busy) return;
+    if (selection.length === 6 && !selection.includes(s)) {
+      msg("Choose up to six places. Remove one to change seats.");
+      return;
+    }
+    if (stock) msg("");
     renew(crypto.randomUUID());
     if (selection.includes(s)) pick(selection.filter((x) => x !== s));
     else if (selection.length < 6) pick([...selection, s]);
@@ -238,12 +245,6 @@ export function Booking({
       wait(false);
     }
   }
-  const state = (s: Seat) =>
-    stock?.seats[s.id] || (selection.includes(s) ? "Selected" : "Available");
-  const chairs = layout.seats.filter(
-    (s) => section === "All" || s.section === section,
-  );
-  const pos = chairs.indexOf(focus);
   return (
     <>
       <button onClick={close}>
@@ -252,15 +253,16 @@ export function Booking({
       </button>
       <h2>{e.artist}</h2>
       <p>
-        {when(e.date)} · {times(e)} · {e.venue} · Fictional demo
+        {when(e.date)} · {times(e)} · {e.venue} ·{" "}
+        {assigned ? "Illustrative hall · Demo only" : "Fictional demo"}
       </p>
-      <div className="split">
+      <div className="split booking">
         <section className="panel stack">
           {sale ? (
             <>
               <h3>Demo checkout</h3>
               <p>No money will move. Your seats are reserved for</p>
-              <h2>
+              <h2 className="hold-clock">
                 {remaining
                   ? Math.floor(remaining / 60) +
                     ":" +
@@ -296,124 +298,18 @@ export function Booking({
               )}
             </>
           ) : assigned ? (
-            <>
-              <div className="spread">
-                <div className="row">
-                  {["Map", "Seat list", "3D view"].map((t) => (
-                    <button
-                      key={t}
-                      aria-pressed={mode === t}
-                      className={mode === t ? "active" : ""}
-                      onClick={() => view(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <select
-                  aria-label="Section"
-                  value={section}
-                  onChange={(ev) => {
-                    area(ev.target.value);
-                    look(
-                      layout.seats.find(
-                        (s) =>
-                          ev.target.value === "All" ||
-                          s.section === ev.target.value,
-                      )!,
-                    );
-                  }}
-                >
-                  <option>All</option>
-                  <option>Front</option>
-                  <option>Rear</option>
-                </select>
-              </div>
-              {mode === "3D view" ? (
-                <>
-                  <small>
-                    Illustrative sightline · {focus.id} · {cash(focus.price)}
-                  </small>
-                  <Suspense fallback={<p>Loading hall…</p>}>
-                    <Sightline seat={focus} />
-                  </Suspense>
-                  <div className="spread">
-                    <button
-                      disabled={pos <= 0}
-                      onClick={() => look(chairs[pos - 1])}
-                    >
-                      Previous
-                    </button>
-                    <button
-                      className="outline"
-                      disabled={!!stock?.seats[focus.id]}
-                      onClick={() => select(focus)}
-                    >
-                      {selection.includes(focus)
-                        ? "Remove"
-                        : stock?.seats[focus.id] || "Select"}{" "}
-                      {focus.id}
-                    </button>
-                    <button
-                      disabled={pos === chairs.length - 1}
-                      onClick={() => look(chairs[pos + 1])}
-                    >
-                      Next
-                    </button>
-                  </div>
-                  <button onClick={() => view("Map")}>Back to map</button>
-                </>
-              ) : (
-                <>
-                  <div className="stage-label">STAGE</div>
-                  <div className={mode === "Map" ? "seats" : "seatlist"}>
-                    {chairs.map((s, i) => (
-                      <button
-                        key={s.id}
-                        aria-label={[
-                          s.id,
-                          state(s),
-                          s.accessible ? "Wheelchair space" : "",
-                          cash(s.price),
-                        ].join(" ")}
-                        disabled={!!stock?.seats[s.id]}
-                        aria-pressed={selection.includes(s)}
-                        onClick={() => select(s)}
-                        className={
-                          state(s) + " seat " + (i % 12 === 5 ? "aisle" : "")
-                        }
-                      >
-                        {mode === "Map" ? (
-                          stock?.seats[s.id] === "Sold" ? (
-                            "×"
-                          ) : stock?.seats[s.id] ? (
-                            "◷"
-                          ) : selection.includes(s) ? (
-                            <Check />
-                          ) : s.accessible ? (
-                            "♿"
-                          ) : (
-                            s.id
-                          )
-                        ) : (
-                          [
-                            s.id,
-                            cash(s.price),
-                            state(s),
-                            s.accessible ? "Wheelchair space" : "",
-                          ].join(" · ")
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  <p>✓ Selected · ◷ Held · × Sold · ♿ Wheelchair space</p>
-                </>
-              )}
-              <p>Front A–D ₹600 · Rear E–H ₹350 · Up to six seats</p>
-            </>
+            <Hall
+              selection={selection}
+              focus={focus}
+              select={select}
+              look={look}
+              mode={mode}
+              view={view}
+              stock={stock?.seats}
+            />
           ) : (
             <>
-              <h3>General admission</h3>
+              <h3>{e.mode === "RSVP" ? "Free RSVP" : "General admission"}</h3>
               <label>
                 Places
                 <select
@@ -432,7 +328,7 @@ export function Booking({
             </>
           )}
         </section>
-        <aside className="panel stack">
+        <aside className={"panel stack summary" + (sale ? " checkout" : "")}>
           <h3>Order summary</h3>
           {assigned ? (
             selection.length ? (
@@ -453,16 +349,24 @@ export function Booking({
                 </div>
               ))
             ) : (
-              <p>Choose your seats to continue.</p>
+              <p className="policy">Choose your seats to continue.</p>
             )
           ) : (
             <p>
               {qty} × {cash(e.price!)}
             </p>
           )}
-          <div>Fees and taxes · ₹0</div>
-          <strong>Total · {cash(amount)}</strong>
-          <p>{e.policy}</p>
+          <div className="fees">Fees and taxes · ₹0</div>
+          <strong>
+            Total · {cash(amount)}
+            <span className="mobile-total">
+              {assigned && selection.length
+                ? selection.map((s) => s.id).join(", ") + " · "
+                : ""}
+              Demo only
+            </span>
+          </strong>
+          <p className="policy">{e.policy}</p>
           {!sale && import.meta.env.DEV && (
             <button
               className="cta"
@@ -481,6 +385,16 @@ export function Booking({
             </button>
           )}
           <div role="status">{message}</div>
+          {import.meta.env.DEV && !stock && message && (
+            <button
+              onClick={() => {
+                msg("");
+                load();
+              }}
+            >
+              Retry
+            </button>
+          )}
         </aside>
       </div>
     </>

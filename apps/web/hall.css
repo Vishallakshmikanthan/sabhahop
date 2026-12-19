@@ -1,0 +1,231 @@
+.booking.split {
+  grid-template-columns: minmax(0, 2fr) minmax(305px, 1fr);
+}
+.booking .summary {
+  position: sticky;
+  top: calc(var(--head) + 16px);
+}
+.hall-tools,
+.view-seat {
+  flex-wrap: wrap;
+}
+.segments {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 100px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.segments:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  background: var(--raised);
+  width: calc((100% - 8px) / 3);
+  border-radius: 100px;
+  translate: calc(var(--index) * 100%) 0;
+  transition: translate 0.23s ease;
+}
+.segments button {
+  padding: 0 13px;
+  min-height: 38px;
+}
+.segments [aria-pressed="true"] {
+  color: var(--accent);
+}
+.hall-tools .row {
+  gap: 8px;
+}
+.hall-tools select {
+  font-size: 0.86rem;
+}
+.stage-label {
+  max-width: 78%;
+  width: 100%;
+  margin: 12px auto 4px;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.seats {
+  width: min(100%, 680px);
+  margin: auto;
+  gap: 8px;
+}
+.seats .seat {
+  min-width: 0;
+  min-height: 38px;
+  border-radius: 9px 9px 4px 4px;
+  box-shadow: inset 0 -3px 0 #0002;
+  font-size: 0.79rem;
+}
+.seats .seat.Front:not(.Selected) {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+}
+.seats .seat.Rear:not(.Selected) {
+  border-color: color-mix(in srgb, var(--ok) 48%, var(--line));
+}
+.seat.Held,
+.seat.Sold {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--raised),
+    var(--raised) 3px,
+    var(--line) 3px,
+    var(--line) 5px
+  );
+  opacity: 0.65;
+}
+.seat.Available:hover,
+.seat.Preview:hover {
+  border-color: var(--accent);
+}
+.key,
+.key span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.key {
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  margin: 6px auto;
+}
+.key svg {
+  width: 16px;
+  height: 16px;
+}
+.view-seat {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.view-seat p {
+  font-size: 0.85rem;
+}
+.illustrative {
+  font-size: 0.78rem;
+}
+.summary .spread button {
+  min-height: 31px;
+}
+.summary .cta {
+  width: 100%;
+}
+.summary [role="status"]:empty {
+  display: none;
+}
+.summary [role="status"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.hold-clock {
+  font-family: "DM Sans Variable", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+@media (max-width: 960px) {
+  .booking.split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .booking .summary {
+    position: sticky;
+    top: auto;
+    bottom: var(--dock);
+    gap: 9px;
+    box-shadow: 0 -5px 14px #0002;
+    z-index: 1;
+  }
+  .booking .summary:not(.checkout) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .summary:not(.checkout) :is(h3, .fees, .policy, .spread) {
+    display: none;
+  }
+  .summary:not(.checkout) [role="status"] {
+    grid-column: 1/-1;
+  }
+  .summary .cta {
+    min-height: 44px;
+    font-size: 0.88rem;
+    padding: 0 14px;
+  }
+  .summary:not(.checkout) p {
+    font-size: 0.85rem;
+  }
+  .summary:not(.checkout) p + strong {
+    grid-column: 1;
+  }
+  .summary .mobile-total {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 450;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 961px) {
+  .mobile-total {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .booking.split {
+    margin-top: 10px;
+  }
+  .hall-tools,
+  .hall-tools .row,
+  .hall-tools .segments {
+    width: 100%;
+  }
+  .hall-tools select {
+    flex: 1;
+  }
+  .hall-tools .segments button {
+    font-size: 0.86rem;
+    padding: 0;
+  }
+  .booking .panel {
+    padding: 12px;
+    gap: 10px;
+  }
+  .seats {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) 0.52fr repeat(
+        6,
+        minmax(0, 1fr)
+      );
+    gap: 5px 2px;
+    overflow: visible;
+    padding: 0;
+  }
+  .seats .seat {
+    font-size: clamp(0.61rem, 2.7vw, 0.79rem);
+    min-height: 33px;
+    border-radius: 6px 6px 3px 3px;
+  }
+  .seats .seat svg {
+    width: 14px;
+  }
+  .key {
+    gap: 5px 12px;
+    justify-content: start;
+  }
+  .key span,
+  .illustrative {
+    font-size: 0.74rem;
+  }
+  .camera-controls button {
+    font-size: 0.82rem;
+  }
+  .stage-label {
+    margin-top: 6px;
+  }
+}
