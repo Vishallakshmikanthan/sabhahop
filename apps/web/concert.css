@@ -1,0 +1,349 @@
+.concert {
+  position: relative;
+  min-width: 0;
+  transition: translate 0.25s;
+}
+.card {
+  width: 100%;
+  display: block;
+  text-align: left;
+  min-width: 0;
+  border-radius: 16px;
+}
+.poster {
+  --paper: #a54728;
+  --shadow: #381208;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4/5;
+  color: #ffefd4;
+  border-radius: 16px;
+  background: radial-gradient(
+    ellipse at 53% 33%,
+    var(--paper) 4%,
+    var(--shadow) 95%
+  );
+  container-type: inline-size;
+}
+.poster-drum {
+  --paper: #41837e;
+  --shadow: #092829;
+}
+.poster-violin {
+  --paper: #945279;
+  --shadow: #310f2a;
+}
+.poster-veena {
+  --paper: #d0923a;
+  --shadow: #532211;
+}
+.poster-pot {
+  --paper: #677ab1;
+  --shadow: #131c3e;
+}
+.concert:nth-child(5n) .poster-tambura {
+  --paper: #808b51;
+  --shadow: #202b13;
+}
+.poster:before,
+.poster:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.poster:before {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 145 145' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23g)' d='M0 0h145v145H0z'/%3E%3C/svg%3E");
+  background-size: 145px;
+  opacity: 0.2;
+  mix-blend-mode: soft-light;
+}
+.poster:after {
+  border-radius: inherit;
+  border: 1px solid #ffe1ae42;
+  background: linear-gradient(0deg, #1208038c, transparent 38%);
+}
+.print {
+  position: absolute;
+  inset: -9% -19% auto;
+  opacity: 0.42;
+  mask-image: linear-gradient(black 40%, transparent 82%);
+}
+.print svg {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: #ffdeb0;
+  stroke-width: 0.4;
+}
+.poster img {
+  position: absolute;
+  width: 117%;
+  top: 35%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: -10deg;
+  filter: drop-shadow(1px 13px 9px #19080099);
+  transition: transform 0.45s;
+}
+.poster-veena img {
+  width: 137%;
+  rotate: -18deg;
+  top: 34%;
+}
+.poster-tambura img,
+.poster-violin img {
+  rotate: -15deg;
+  top: 37%;
+}
+.poster-pot img {
+  width: 93%;
+  rotate: 7deg;
+}
+.poster-drum img {
+  width: 101%;
+  rotate: -13deg;
+  top: 37%;
+}
+.poster-time,
+.quick,
+.save {
+  position: absolute;
+  top: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff8ef;
+  background: #170f0bd9;
+  border: 1px solid #ffefce38;
+  border-radius: 100px;
+  font-weight: 600;
+  font-size: 0.76rem;
+  min-height: 33px;
+  padding: 0 10px;
+}
+.poster-time {
+  left: 11px;
+}
+.poster-time svg {
+  width: 14px;
+  height: 14px;
+}
+.save {
+  right: 11px;
+  min-height: 37px;
+  width: 37px;
+  padding: 0;
+}
+.save[aria-pressed="true"] {
+  color: #ff905b;
+}
+.billing {
+  position: absolute;
+  z-index: 1;
+  bottom: 7%;
+  left: 7%;
+  right: 6%;
+  text-shadow: 0 2px 8px #1e0807a8;
+}
+.billing small {
+  display: block;
+  color: #ffdda6;
+  letter-spacing: 1.9px;
+  font-size: clamp(10px, 4.5cqw, 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.billing strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 400 15cqw/1.02 var(--serif);
+  margin-top: 2%;
+  letter-spacing: -0.025em;
+}
+.card-info {
+  padding: 13px 2px 5px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+.card-info span + span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--mute);
+  font-weight: 450;
+  font-size: 0.87rem;
+}
+.card-info svg {
+  width: 15px;
+}
+.quick {
+  top: auto;
+  bottom: 0;
+  right: 0;
+  background: var(--ink);
+  color: var(--bg);
+  min-height: 40px;
+}
+.quick:hover {
+  color: #291000;
+  background: #ff915e;
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick {
+    opacity: 0;
+    translate: 0 5px;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+  }
+  .concert:is(:hover, :focus-within) {
+    translate: 0 -5px;
+  }
+  .concert:is(:hover, :focus-within) .quick {
+    opacity: 1;
+    translate: none;
+  }
+  .concert:is(:hover, :focus-within) img {
+    transform: translateY(-3%) scale(1.055);
+  }
+}
+@media (hover: none), (max-width: 900px) {
+  .quick {
+    opacity: 1;
+    padding: 0;
+    width: 40px;
+    bottom: 6px;
+    translate: none;
+  }
+  .quick span {
+    display: none;
+  }
+  .card-info {
+    padding-right: 40px;
+    font-size: 0.82rem;
+  }
+  .card-info span + span {
+    font-size: 0.78rem;
+  }
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  border: 0;
+  background: var(--panel);
+  color: var(--ink);
+  width: min(470px, 100%);
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #080401ba;
+}
+dialog[open] {
+  animation: slide-in 0.25s ease-out;
+}
+.sheet {
+  padding: 24px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(260px, 36%) 1fr;
+  gap: 6%;
+  align-items: center;
+  margin: 22px auto;
+  max-width: 1080px;
+  overflow-wrap: anywhere;
+}
+.detail h2 {
+  font-size: clamp(3rem, 5vw, 5rem);
+  margin: 12px 0;
+}
+.facts {
+  display: grid;
+  gap: 18px;
+  padding: 25px 0;
+  border-block: 1px solid var(--line);
+  margin: 24px 0;
+}
+.facts div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.facts svg {
+  color: var(--accent);
+  width: 20px;
+  flex: none;
+}
+.source {
+  font-size: 0.85rem;
+}
+.detail-actions {
+  margin: 24px 0 12px;
+}
+.detail.compact {
+  display: block;
+  margin: 0;
+}
+.compact .poster {
+  width: min(70%, 225px);
+  margin: 0 auto 18px;
+}
+.compact h2 {
+  font-size: 2.6rem;
+}
+.detail-actions .outline {
+  min-height: 50px;
+}
+@media (max-width: 700px) {
+  .detail {
+    display: block;
+    margin: 10px auto;
+  }
+  .detail .poster {
+    max-width: 246px;
+    margin: 0 auto 20px;
+  }
+  .sheet {
+    padding: 18px;
+  }
+  .detail-actions {
+    position: sticky;
+    bottom: var(--dock, 0px);
+    background: var(--bg);
+    padding: 12px 0;
+    gap: 8px;
+  }
+  .detail-actions > * {
+    flex: auto;
+    font-size: 0.86rem;
+    padding-inline: 10px;
+  }
+  .compact .detail-actions {
+    bottom: 0;
+    background: var(--panel);
+  }
+  .detail h2 {
+    font-size: 2.7rem;
+  }
+}
