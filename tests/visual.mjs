@@ -31,6 +31,24 @@ try {
     )
       throw Error("overflow " + width);
   }
+  await p.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage denied", "SecurityError");
+      },
+    });
+  });
+  await p.goto((process.env.URL || "http://localhost:5198") + "/#%zz");
+  await p.reload();
+  await p.getByRole("heading", { name: "Explore concerts" }).waitFor();
+  await p.getByRole("button", { name: "Switch theme" }).click();
+  await p.locator('html[data-theme="light"]').waitFor();
+  const filters = p.getByRole("button", { name: "Filters", exact: true });
+  await filters.click();
+  await p.getByLabel("admission", { exact: true }).waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByLabel("admission", { exact: true }).waitFor({ state: "hidden" });
+  assert.equal(await filters.getAttribute("aria-expanded"), "false");
   assert.deepEqual(errors, []);
 } finally {
   await b.close();
