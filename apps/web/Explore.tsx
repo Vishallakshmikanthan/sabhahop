@@ -40,7 +40,7 @@ function Rail({
   count,
 }: {
   title: string;
-  children: ReactNode;
+  children: ReactNode[];
   count: number;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -95,7 +95,7 @@ function Rail({
         </div>
       </div>
       <div ref={track} className={"track" + (expanded ? " expanded" : "")}>
-        {children}
+        {expanded ? children : children.slice(0, 12)}
       </div>
     </section>
   );
@@ -205,7 +205,7 @@ export function Explore({
         ? date
         : (events.find((e) => e.date > date)?.date ?? events[0].date),
     );
-    top();
+    requestAnimationFrame(top);
   }
   const venues = [...new Set(matches.map((e) => e.venue))];
   const available = instruments.filter((i) =>

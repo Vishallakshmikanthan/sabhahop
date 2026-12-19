@@ -42,7 +42,7 @@
   --paper: #677ab1;
   --shadow: #131c3e;
 }
-.concert:nth-child(5n) .poster-tambura {
+.poster-tambura.solo {
   --paper: #808b51;
   --shadow: #202b13;
 }
@@ -70,12 +70,12 @@
   opacity: 0.42;
   mask-image: linear-gradient(black 40%, transparent 82%);
 }
-.print svg {
-  width: 100%;
-  height: auto;
-  fill: none;
-  stroke: #ffdeb0;
-  stroke-width: 0.4;
+.print {
+  background: url("/rosette.svg") top center/contain no-repeat;
+  aspect-ratio: 1;
+}
+.plan-day {
+  color: var(--accent);
 }
 .poster img {
   position: absolute;
@@ -167,6 +167,7 @@
 }
 .card-info {
   padding: 13px 2px 5px;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
   font-size: 0.92rem;
@@ -183,8 +184,6 @@
   width: 15px;
 }
 .quick {
-  top: auto;
-  bottom: auto;
   top: 44%;
   right: 10px;
   background: var(--ink);
@@ -218,16 +217,18 @@
   .quick {
     opacity: 1;
     padding: 0;
-    width: 40px;
-    top:auto;
-    bottom: 6px;
+    right: 11px;
+    top: 55px;
+    width: 37px;
+    min-height: 37px;
+    background: #170f0bd9;
+    color: #fff8ef;
     translate: none;
   }
   .quick span {
     display: none;
   }
   .card-info {
-    padding-right: 40px;
     font-size: 0.82rem;
   }
   .card-info span + span {
@@ -323,7 +324,7 @@ dialog[open] {
     margin: 10px auto;
   }
   .detail .poster {
-    max-width: 246px;
+    max-width: 212px;
     margin: 0 auto 20px;
   }
   .sheet {

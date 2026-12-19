@@ -60,23 +60,10 @@ export function Poster({
   const art = instrument?.art ?? "tambura";
   return (
     <div
-      className={"poster poster-" + art}
+      className={"poster poster-" + art + (e.form === "Vocal" ? " solo" : "")}
       style={{ viewTransitionName: shared ? "concert-art" : undefined }}
     >
-      <div className="print" aria-hidden="true">
-        <svg viewBox="-100 -100 200 200">
-          {Array.from({ length: 32 }, (_, i) => (
-            <path
-              key={i}
-              transform={"rotate(" + i * 11.25 + ")"}
-              d="M0 -98 Q-26 -62 0 -24 Q26 -62 0 -98 M0 -89 Q-16 -62 0 -42 Q16 -62 0 -89"
-            />
-          ))}
-          {[20, 31, 72, 77, 97, 99].map((r) => (
-            <circle key={r} r={r} />
-          ))}
-        </svg>
-      </div>
+      <div className="print" aria-hidden="true" />
       <img src={"/" + art + ".webp"} alt="" draggable={false} />
       <span className="poster-time">
         <Clock3 />
@@ -94,6 +81,7 @@ export type ConcertActions = {
   save: (e: Show) => void;
   open: (e: Show) => void;
   quick: (e: Show) => void;
+  plan: (e: Show) => void;
 };
 export function ConcertCard({
   event: e,
@@ -270,6 +258,11 @@ export function EventDetail({
               {saved ? "Remove from plan" : "Save to plan"}
             </button>
           </div>
+          {!compact && (
+            <button className="plan-day" onClick={() => a.plan(e)}>
+              Plan this day <ArrowRight />
+            </button>
+          )}
           {compact && (
             <button onClick={() => a.open(e)}>
               Full details <ArrowRight />

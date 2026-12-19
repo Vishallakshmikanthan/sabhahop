@@ -85,7 +85,13 @@ function App() {
   const [quick, peek] = useState<Show>();
   const [q, search] = useState("");
   const [sample, setSample] = useSaved("demo", samples);
-  const sandbox = sample && samples;
+  const sandbox =
+    samples &&
+    (page.startsWith("event/ma-")
+      ? false
+      : page.startsWith("event/sample-") ||
+        page.startsWith("event/org-") ||
+        sample);
   const { items, feed, retry } = useCatalogue(sandbox);
   const id = page.split("/")[1];
   const booking = page.startsWith("book/");
@@ -109,8 +115,10 @@ function App() {
     function back() {
       const next = route();
       position.current = history.state?.scroll ?? 0;
-      if (next === "Explore" || next === "My Plan")
+      if (next === "Explore" || next === "My Plan") {
         focus.current = trigger.current;
+        if (dates.includes(history.state?.date)) change(history.state.date);
+      }
       setPage(next);
       peek(undefined);
       toggle(false);
@@ -147,7 +155,7 @@ function App() {
       scrollTo({ top: 0, behavior: "instant" });
       return;
     }
-    history.replaceState({ ...history.state, scroll: scrollY }, "");
+    history.replaceState({ ...history.state, scroll: scrollY, date }, "");
     const hash = "#" + encodeURIComponent(p).replace("%2F", "/");
     if (replace) history.replaceState({}, "", hash);
     else history.pushState({ from: page }, "", hash);
@@ -171,6 +179,11 @@ function App() {
           ? saved.filter((k) => k !== e.id)
           : [...saved, e.id],
       ),
+    plan: (e: Show) => {
+      setSample(sandbox);
+      change(e.date);
+      go(pages[1]);
+    },
     quick: (e: Show) => {
       trigger.current = document.activeElement as HTMLElement;
       peek(e);
@@ -263,7 +276,7 @@ function App() {
             aria-label="Main"
             style={
               {
-                "--tab": Math.max(0, pages.indexOf(page)),
+                "--tab": Math.max(0, pages.slice(0, 3).indexOf(page)),
               } as React.CSSProperties
             }
           >
