@@ -4,6 +4,22 @@ import { layout, type Seat, cash } from "../../packages/domain/model";
 import "./hall.css";
 const Sightline = lazy(() => import("./Sightline"));
 const sections = [...new Set(layout.seats.map((s) => s.section))];
+function geometry(s: Seat) {
+  const depth = s.z - layout.stage[2],
+    offset = s.x - layout.stage[0];
+  return (
+    s.id +
+    " · " +
+    Math.hypot(depth, offset).toFixed(1) +
+    " m to centre · " +
+    Math.round((Math.atan2(Math.abs(offset), depth) * 180) / Math.PI) +
+    "° " +
+    (offset < 0 ? "left" : "right") +
+    " · " +
+    s.y.toFixed(2) +
+    " m rise"
+  );
+}
 const modes = ["Map", "Seat list", "3D view"];
 export function Hall({
   selection,
@@ -22,6 +38,9 @@ export function Hall({
   view: (s: string) => void;
   stock?: Record<string, string>;
 }) {
+  const [other, compare] = useState<Seat>();
+  const [reset, replay] = useState(0);
+  const second = other === focus ? undefined : other;
   const [section, area] = useState(""),
     [row, change] = useState("");
   const group = layout.seats.filter((s) => !section || s.section === section);
@@ -115,12 +134,61 @@ export function Hall({
       </div>
       {mode === "3D view" ? (
         <>
-          <small>
-            Illustrative sightline · {focus.id} · {cash(focus.price)}
-          </small>
+          <div className="spread comparison">
+            <small>
+              Illustrative · {focus.id} · {cash(focus.price)}
+            </small>
+            <div className="row">
+              <button onClick={() => replay((n) => n + 1)}>Reset camera</button>
+              {second ? (
+                <>
+                  <select
+                    aria-label="Compare with"
+                    value={second.id}
+                    onChange={(ev) =>
+                      compare(
+                        layout.seats.find((s) => s.id === ev.target.value),
+                      )
+                    }
+                  >
+                    {layout.seats.map((s) => (
+                      <option value={s.id} key={s.id} disabled={s === focus}>
+                        {s.id} · {s.section}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    aria-label="Stop comparing"
+                    onClick={() => compare(undefined)}
+                  >
+                    <X />
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="outline"
+                  onClick={() =>
+                    compare(
+                      selection.find((s) => s !== focus) ??
+                        (focus.section === "Front"
+                          ? layout.seats.at(-1)
+                          : layout.seats[5]),
+                    )
+                  }
+                >
+                  Compare seats
+                </button>
+              )}
+            </div>
+          </div>
           <Suspense fallback={<p>Loading hall…</p>}>
-            <Sightline seat={focus} />
+            <Sightline seat={focus} second={second} reset={reset} />
           </Suspense>
+          <div className="dimensions">
+            {[focus, ...(second ? [second] : [])].map((s) => (
+              <span key={s.id}>{geometry(s)}</span>
+            ))}
+          </div>
           <div className="spread camera-controls">
             <button disabled={pos <= 0} onClick={() => look(chairs[pos - 1])}>
               Previous

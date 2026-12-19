@@ -229,3 +229,92 @@
     margin-top: 6px;
   }
 }
+
+.comparison {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.comparison .row {
+  gap: 12px;
+}
+.comparison .row button,
+.comparison .row select {
+  font-size: 0.85rem;
+  min-height: 39px;
+}
+.comparison .row select {
+  width: auto;
+}
+.sightline {
+  height: clamp(274px, 40vh, 435px);
+  overflow: hidden;
+  position: relative;
+  border-radius: 12px;
+  background: #231912;
+  container-type: inline-size;
+}
+.sightline canvas {
+  width: 100%;
+  height: 100%;
+}
+.sightline span {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: white;
+  background: #110b08cf;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.sightline span + span {
+  left: calc(50% + 12px);
+}
+.sightline.compare:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 100%;
+  background: var(--bg);
+}
+.dimensions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--mute);
+}
+.dimensions span {
+  flex: 1;
+  min-width: 235px;
+}
+@media (max-width: 700px) {
+  .sightline {
+    height: 249px;
+  }
+  .sightline.compare {
+    height: 375px;
+  }
+  .sightline.compare:after {
+    width: 100%;
+    height: 2px;
+    left: 0;
+    top: 50%;
+  }
+  .sightline span + span {
+    left: 12px;
+    top: calc(50% + 12px);
+  }
+}
+
+.sightline[data-stacked="true"].compare:after {
+  width: 100%;
+  height: 2px;
+  left: 0;
+  top: 50%;
+}
+.sightline[data-stacked="true"] span ~ span {
+  left: 12px;
+  top: calc(50% + 12px);
+}

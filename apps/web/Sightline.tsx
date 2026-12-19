@@ -1,106 +1,118 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { loadModel } from "./scene";
 import { layout, type Seat } from "../../packages/domain/model";
-export default function Sightline({ seat }: { seat: Seat }) {
-  const ref = useRef<HTMLDivElement>(null),
-    [failed, set] = useState(false);
-  const move = useRef<(s: Seat) => void>(() => {});
+import { surface } from "./scene";
+import { furnish, architecture } from "./auditorium";
+type Position = { seat: Seat; second?: Seat; reset: number };
+const eye = (s: Seat) => new T.Vector3(s.x, s.y + 1.19, s.z);
+const overview = new T.Vector3(0, 5.35, 7.91);
+export default function Sightline({ seat, second, reset }: Position) {
+  const host = useRef<HTMLDivElement>(null);
+  const [failed, set] = useState(false);
+  const move = useRef<(p: Position) => void>(() => {});
   useEffect(() => {
-    const host = ref.current!;
-    let renderer: T.WebGLRenderer;
+    if (failed) return;
+    const el = host.current!;
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(58, 1, 0.04, 40);
+    const alternate = camera.clone();
+    camera.position.copy(overview);
+    let other: Seat | undefined,
+      frame = 0,
+      loaded = false,
+      dead = false;
+    function render(renderer: T.WebGLRenderer) {
+      const vertical = el.clientWidth < 580;
+      el.dataset.stacked = String(vertical);
+      const w = el.clientWidth / (other && !vertical ? 2 : 1),
+        h = el.clientHeight / (other && vertical ? 2 : 1);
+      renderer.setScissorTest(true);
+      function pane(cam: T.PerspectiveCamera, left: number, bottom: number) {
+        cam.aspect = w / h;
+        cam.fov = T.MathUtils.clamp(84 / cam.aspect, 51, 75);
+        cam.lookAt(layout.stage[0], layout.stage[1], layout.stage[2]);
+        cam.updateProjectionMatrix();
+        renderer.setViewport(left, bottom, w, h);
+        renderer.setScissor(left, bottom, w, h);
+        renderer.render(scene, cam);
+      }
+      pane(camera, 0, other && vertical ? h : 0);
+      if (other) {
+        alternate.position.copy(eye(other));
+        pane(alternate, vertical ? 0 : w, 0);
+      }
+      renderer.setScissorTest(false);
+    }
+    const fail = () => {
+      if (!dead) set(true);
+    };
+    let screen: ReturnType<typeof surface>;
     try {
-      renderer = new T.WebGLRenderer({ antialias: true });
+      screen = surface(el, scene, camera, fail, undefined, render);
     } catch {
-      set(true);
+      fail();
       return;
     }
-    const scene = new T.Scene(),
-      cam = new T.PerspectiveCamera(63, 1, 0.045, 60);
-    scene.background = new T.Color(0x21110c);
-    const light = new T.DirectionalLight(0xffd5af, 2);
-    light.position.set(0, 6, 1);
-    scene.add(light, new T.HemisphereLight(0xffdeb5, 0x7a4232, 1.5));
-    const chairs = new T.InstancedMesh(
-      new T.BoxGeometry(0.64, 0.86, 0.18),
-      new T.MeshStandardMaterial({ color: 0x80261c }),
-      layout.seats.length,
-    );
-    layout.seats.forEach((a, i) =>
-      chairs.setMatrixAt(
-        i,
-        new T.Matrix4().makeTranslation(a.x, a.y + 0.46, a.z + 0.29),
-      ),
-    );
-    scene.add(chairs);
-    let dead = false,
-      frame = 0;
-    function draw() {
-      renderer.render(scene, cam);
-    }
-    function dispose(o: T.Object3D) {
-      o.traverse((child) => {
-        if (child instanceof T.Mesh) {
-          child.geometry.dispose();
-          for (const m of [child.material].flat()) m.dispose();
-        }
-      });
-    }
-    loadModel("hall").then(
-      (hall) => {
-        if (dead) return dispose(hall);
-        scene.add(hall);
-        draw();
-      },
-      () => set(true),
-    );
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-    host.appendChild(renderer.domElement);
-    const observer = new ResizeObserver(() => {
-      cam.aspect = host.clientWidth / host.clientHeight;
-      cam.updateProjectionMatrix();
-      renderer.setSize(host.clientWidth, host.clientHeight);
-      draw();
-    });
-    observer.observe(host);
-    let initial = true;
-    move.current = (s) => {
+    furnish(scene);
+    let target: Position;
+    let version = -1;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    function fly(p: Position) {
+      target = p;
+      if (!loaded) return;
+      const wide = p.reset !== version;
+      version = p.reset;
+      other = p.second;
       cancelAnimationFrame(frame);
-      const a = cam.position.clone(),
-        b = new T.Vector3(s.x, s.y + 1.19, s.z),
-        start = performance.now(),
-        snap = initial || matchMedia("(prefers-reduced-motion:reduce)").matches;
+      const start = performance.now(),
+        a = wide ? overview : camera.position.clone(),
+        b = eye(p.seat);
+      const duration = wide ? 1520 : Math.min(850, 350 + 50 * a.distanceTo(b));
       function tick() {
-        const t = snap ? 1 : Math.min(1, (performance.now() - start) / 220);
-        cam.position.lerpVectors(a, b, t * t * (3 - 2 * t));
-        cam.lookAt(...(layout.stage as [number, number, number]));
-        draw();
+        const t = media.matches
+          ? 1
+          : Math.min(1, (performance.now() - start) / duration);
+        camera.position.lerpVectors(a, b, t * t * (3 - 2 * t));
+        screen.draw();
         if (t < 1) frame = requestAnimationFrame(tick);
+        else el.dataset.seat = p.seat.id;
       }
+      delete el.dataset.seat;
       tick();
-      initial = false;
-    };
+    }
+    move.current = fly;
+    const cancel = architecture(
+      scene,
+      () => {
+        loaded = true;
+        fly(target);
+      },
+      fail,
+    );
     return () => {
       dead = true;
-      observer.disconnect();
       cancelAnimationFrame(frame);
-      dispose(scene);
-      chairs.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      cancel();
+      screen.destroy();
+      move.current = () => {};
     };
-  }, []);
-  useEffect(() => move.current(seat), [seat]);
+  }, [failed]);
+  useEffect(() => move.current({ seat, second, reset }), [seat, second, reset]);
+  if (failed)
+    return <p role="status">3D unavailable. Use the map or seat list.</p>;
   return (
     <div
-      ref={ref}
-      style={{
-        height: failed ? "auto" : "300px",
-        overflow: "hidden",
-        borderRadius: 12,
-      }}
+      ref={host}
+      role="img"
+      aria-label={
+        "Illustrative view from " +
+        seat.id +
+        (second ? " and " + second.id : "")
+      }
+      className={"sightline" + (second ? " compare" : "")}
     >
-      {failed && <p>3D unavailable. Use the map or seat list.</p>}
+      <span>{seat.id}</span>
+      {second && <span>{second.id}</span>}
     </div>
   );
 }

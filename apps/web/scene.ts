@@ -35,6 +35,7 @@ export function surface(
   camera: T.PerspectiveCamera,
   failed: () => void,
   onResize?: () => void,
+  render?: (renderer: T.WebGLRenderer) => void,
 ) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
@@ -47,7 +48,8 @@ export function surface(
   host.appendChild(canvas);
   canvas.addEventListener("webglcontextlost", failed);
   function draw() {
-    renderer.render(scene, camera);
+    if (render) render(renderer);
+    else renderer.render(scene, camera);
   }
   function resize() {
     const { clientWidth: w, clientHeight: h } = host;

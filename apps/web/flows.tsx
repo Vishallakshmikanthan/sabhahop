@@ -379,7 +379,7 @@ export function Booking({
             >
               {busy
                 ? "Checking…"
-                : amount
+                : assigned || amount
                   ? "Hold and continue"
                   : "Confirm free RSVP"}
             </button>
