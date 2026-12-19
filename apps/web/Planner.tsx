@@ -42,7 +42,7 @@ export function Planner({
     from,
     to,
     admission,
-    interests: [...saved, interest],
+    interests: [...selected.map((e) => e.id), interest].filter(Boolean),
     pin: pin || undefined,
     previous: [],
     sandbox,
@@ -203,27 +203,25 @@ export function Planner({
       {!selected.length && (
         <p>Bookmark a concert in Explore to give it priority on this day.</p>
       )}
-      {items
-        .filter((e) => saved.includes(e.id))
-        .map((e) => (
-          <div className="spread panel" key={e.id}>
-            <button onClick={() => open(e)}>
-              {when(e.date)} · {e.artist}
-            </button>
-            <div className="row">
-              {date === e.date && (
-                <button onClick={() => setPin(pin === e.id ? "" : e.id)}>
-                  <Pin />
-                  {pin === e.id ? "Unpin" : "Pin"}
-                </button>
-              )}
-              <button onClick={() => save(e)}>
-                <Bookmark />
-                Remove
+      {selected.map((e) => (
+        <div className="spread panel" key={e.id}>
+          <button onClick={() => open(e)}>
+            {when(e.date)} · {e.artist}
+          </button>
+          <div className="row">
+            {date === e.date && (
+              <button onClick={() => setPin(pin === e.id ? "" : e.id)}>
+                <Pin />
+                {pin === e.id ? "Unpin" : "Pin"}
               </button>
-            </div>
+            )}
+            <button onClick={() => save(e)}>
+              <Bookmark />
+              Remove
+            </button>
           </div>
-        ))}
+        </div>
+      ))}
     </>
   );
 }
