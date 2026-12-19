@@ -24,6 +24,7 @@
 }
 .ribbon {
   position: relative;
+  mask-image:linear-gradient(90deg, transparent,#000 16px,#000 calc(100% - 16px),transparent);
   overflow: auto;
   scrollbar-width: none;
   padding: 5px;
@@ -104,6 +105,7 @@
   grid-auto-columns: calc((100% + var(--gap)) / var(--cols) - var(--gap));
   grid-auto-flow: column;
   overflow-x: auto;
+  scroll-padding: 6px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding: 14px 6px 12px;

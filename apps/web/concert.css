@@ -184,8 +184,9 @@
 }
 .quick {
   top: auto;
-  bottom: 0;
-  right: 0;
+  bottom: auto;
+  top: 44%;
+  right: 10px;
   background: var(--ink);
   color: var(--bg);
   min-height: 40px;
@@ -218,6 +219,7 @@
     opacity: 1;
     padding: 0;
     width: 40px;
+    top:auto;
     bottom: 6px;
     translate: none;
   }
