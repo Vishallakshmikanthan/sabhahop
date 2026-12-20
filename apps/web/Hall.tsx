@@ -1,7 +1,20 @@
-import { lazy, Suspense, useState, useEffect, type KeyboardEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useEffect,
+  useMemo,
+  type KeyboardEvent,
+} from "react";
 import { Check, Eye, Accessibility, Clock3, X } from "lucide-react";
-import { layout, type Seat, cash } from "../../packages/domain/model";
+import {
+  layout as defaultLayout,
+  type HallLayout,
+  type Seat,
+  cash,
+} from "../../packages/domain/model";
 import "./hall.css";
+
 const Sightline = lazy(() =>
   import("./Sightline").catch(() => ({
     default: () => (
@@ -9,10 +22,10 @@ const Sightline = lazy(() =>
     ),
   })),
 );
-const sections = [...new Set(layout.seats.map((s) => s.section))];
-function geometry(s: Seat) {
-  const depth = s.z - layout.stage[2],
-    offset = s.x - layout.stage[0];
+
+function geometry(s: Seat, stage: number[]) {
+  const depth = s.z - stage[2],
+    offset = s.x - stage[0];
   return (
     s.id +
     " · " +
@@ -26,8 +39,11 @@ function geometry(s: Seat) {
     " m rise"
   );
 }
+
 const modes = ["Map", "Seat list", "3D view"];
+
 export function Hall({
+  hall = defaultLayout,
   selection,
   focus,
   select,
@@ -36,6 +52,7 @@ export function Hall({
   view,
   stock,
 }: {
+  hall?: HallLayout;
   selection: Seat[];
   focus: Seat;
   select: (s: Seat) => void;
@@ -46,38 +63,62 @@ export function Hall({
 }) {
   const [other, compare] = useState<Seat>();
   const [reset, replay] = useState(0);
-  const second = other === focus ? undefined : other;
+  const second = other?.id === focus.id ? undefined : other;
   const [section, area] = useState(""),
     [row, change] = useState("");
-  const group = layout.seats.filter((s) => !section || s.section === section);
+
+  const sections = useMemo(
+    () => [...new Set(hall.seats.map((s) => s.section))],
+    [hall.seats],
+  );
+  const group = hall.seats.filter((s) => !section || s.section === section);
   const rows = [...new Set(group.map((s) => s.row))];
   const chairs = group.filter((s) => !row || s.row === row);
-  const pos = chairs.indexOf(focus);
+  const pos = chairs.findIndex((s) => s.id === focus.id);
+
+  // Group displayed chairs by row so ANY auditorium seating plan (4..20 seats/row, custom aisles) renders crisply
+  const byRow = useMemo(() => {
+    const map = new Map<string, Seat[]>();
+    for (const s of chairs) {
+      const list = map.get(s.row) || [];
+      list.push(s);
+      map.set(s.row, list);
+    }
+    return [...map.entries()];
+  }, [chairs]);
+
   useEffect(() => {
     if (pos === -1) {
       area("");
       change("");
     }
   }, [pos]);
+
   function state(s: Seat) {
     return (
       stock?.[s.id] ||
-      (selection.includes(s) ? "Selected" : stock ? "Available" : "Preview")
+      (selection.some((x) => x.id === s.id)
+        ? "Selected"
+        : stock
+          ? "Available"
+          : "Preview")
     );
   }
-  function move(ev: KeyboardEvent<HTMLButtonElement>, index: number) {
+
+  function move(ev: KeyboardEvent<HTMLButtonElement>, index: number, rowLen: number) {
     const step = (
-      { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 12, ArrowUp: -12 } as Record<
-        string,
-        number
-      >
+      {
+        ArrowRight: 1,
+        ArrowLeft: -1,
+        ArrowDown: rowLen,
+        ArrowUp: -rowLen,
+      } as Record<string, number>
     )[ev.key];
     if (!step) return;
     ev.preventDefault();
-    const seats =
-      ev.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>(
-        ".seat",
-      );
+    const root = ev.currentTarget.closest(".seats,.seatlist");
+    if (!root) return;
+    const seats = root.querySelectorAll<HTMLButtonElement>(".seat");
     for (let n = index + step; n >= 0 && n < seats.length; n += step) {
       if (!seats[n].disabled) {
         seats[n].focus();
@@ -85,6 +126,9 @@ export function Hall({
       }
     }
   }
+
+  let runningIndex = 0;
+
   return (
     <>
       <div className="spread hall-tools">
@@ -107,7 +151,7 @@ export function Hall({
               area(v);
               change("");
               if (v && focus.section !== v)
-                look(layout.seats.find((s) => s.section === v)!);
+                look(hall.seats.find((s) => s.section === v)!);
             }}
           >
             <option value="">All sections</option>
@@ -121,12 +165,13 @@ export function Hall({
             onChange={(ev) => {
               const v = ev.target.value;
               change(v);
-              if (v)
-                look(
+              if (v) {
+                const match =
                   group.find(
                     (s) => s.row === v && s.id.slice(1) === focus.id.slice(1),
-                  )!,
-                );
+                  ) || group.find((s) => s.row === v);
+                if (match) look(match);
+              }
             }}
           >
             <option value="">All rows</option>
@@ -138,11 +183,13 @@ export function Hall({
           </select>
         </div>
       </div>
+
       {mode === "3D view" ? (
         <>
           <div className="spread comparison">
             <small>
-              Illustrative · {focus.id} · {cash(focus.price)}
+              {hall.verified ? "Verified hall" : "Illustrative"} · {focus.id} ·{" "}
+              {cash(focus.price)}
             </small>
             <div className="row">
               <button onClick={() => replay((n) => n + 1)}>Reset camera</button>
@@ -153,12 +200,16 @@ export function Hall({
                     value={second.id}
                     onChange={(ev) =>
                       compare(
-                        layout.seats.find((s) => s.id === ev.target.value),
+                        hall.seats.find((s) => s.id === ev.target.value),
                       )
                     }
                   >
-                    {layout.seats.map((s) => (
-                      <option value={s.id} key={s.id} disabled={s === focus}>
+                    {hall.seats.map((s) => (
+                      <option
+                        value={s.id}
+                        key={s.id}
+                        disabled={s.id === focus.id}
+                      >
                         {s.id} · {s.section}
                       </option>
                     ))}
@@ -175,10 +226,10 @@ export function Hall({
                   className="outline"
                   onClick={() =>
                     compare(
-                      selection.find((s) => s !== focus) ??
-                        (focus.section === "Front"
-                          ? layout.seats.at(-1)
-                          : layout.seats[5]),
+                      selection.find((s) => s.id !== focus.id) ??
+                        (focus.section === sections[0]
+                          ? hall.seats.at(-1)
+                          : hall.seats[Math.min(5, hall.seats.length - 1)]),
                     )
                   }
                 >
@@ -188,11 +239,16 @@ export function Hall({
             </div>
           </div>
           <Suspense fallback={<p>Loading hall…</p>}>
-            <Sightline seat={focus} second={second} reset={reset} />
+            <Sightline
+              seat={focus}
+              second={second}
+              reset={reset}
+              hall={hall}
+            />
           </Suspense>
           <div className="dimensions">
             {[focus, ...(second ? [second] : [])].map((s) => (
-              <span key={s.id}>{geometry(s)}</span>
+              <span key={s.id}>{geometry(s, hall.stage)}</span>
             ))}
           </div>
           <div className="spread camera-controls">
@@ -204,7 +260,7 @@ export function Hall({
               disabled={!!stock?.[focus.id]}
               onClick={() => select(focus)}
             >
-              {selection.includes(focus)
+              {selection.some((x) => x.id === focus.id)
                 ? "Remove"
                 : stock?.[focus.id] || "Select"}{" "}
               {focus.id}
@@ -218,10 +274,10 @@ export function Hall({
           </div>
           <button onClick={() => view("Map")}>Back to map</button>
         </>
-      ) : (
+      ) : mode === "Seat list" ? (
         <>
           <div className="stage-label">Stage</div>
-          <div className={mode === "Map" ? "seats" : "seatlist"}>
+          <div className="seatlist">
             {chairs.map((s, i) => {
               const status = state(s);
               const description = [
@@ -235,30 +291,96 @@ export function Hall({
                   key={s.id}
                   aria-label={description.join(" ")}
                   disabled={!!stock?.[s.id]}
-                  aria-pressed={selection.includes(s)}
-                  onKeyDown={(ev) => move(ev, i)}
+                  aria-pressed={selection.some((x) => x.id === s.id)}
+                  onKeyDown={(ev) => move(ev, i, 1)}
                   onClick={() => select(s)}
-                  className={
-                    status +
-                    " seat " +
-                    s.section +
-                    (i % 12 === 5 ? " aisle" : "")
-                  }
+                  className={status + " seat " + s.section.replace(/\s+/g, "-")}
                 >
-                  {mode === "Seat list" ? (
-                    description.join(" · ")
-                  ) : status === "Sold" ? (
-                    <X />
-                  ) : status === "Held" ? (
-                    <Clock3 />
-                  ) : status === "Selected" ? (
-                    <Check />
-                  ) : s.accessible ? (
-                    <Accessibility />
-                  ) : (
-                    s.id
-                  )}
+                  {description.join(" · ")}
                 </button>
+              );
+            })}
+          </div>
+          <div className="key">
+            <span>
+              <Check /> Selected
+            </span>
+            <span>
+              <Clock3 /> Held
+            </span>
+            <span>
+              <X /> Sold
+            </span>
+            <span>
+              <Accessibility /> Wheelchair space
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="stage-label">Stage</div>
+          <div className="seats dynamic-hall">
+            {byRow.map(([rowId, rowSeats]) => {
+              const aisle = rowSeats[0]?.aisleAfter ?? 0;
+              const secIdx = Math.max(
+                0,
+                sections.indexOf(rowSeats[0]?.section || ""),
+              );
+              const gridCols =
+                aisle > 0 && aisle < rowSeats.length
+                  ? `repeat(${aisle}, minmax(0, 1fr)) 0.52fr repeat(${rowSeats.length - aisle}, minmax(0, 1fr))`
+                  : `repeat(${rowSeats.length}, minmax(0, 1fr))`;
+              return (
+                <div
+                  className="seat-row"
+                  key={rowId}
+                  style={{ gridTemplateColumns: gridCols }}
+                >
+                  {rowSeats.map((s, cIdx) => {
+                    const flatIdx = runningIndex++;
+                    const status = state(s);
+                    const description = [
+                      s.id,
+                      status,
+                      s.accessible ? "Wheelchair space" : "",
+                      cash(s.price),
+                    ].filter(Boolean);
+                    return (
+                      <button
+                        key={s.id}
+                        aria-label={description.join(" ")}
+                        disabled={!!stock?.[s.id]}
+                        aria-pressed={selection.some((x) => x.id === s.id)}
+                        onKeyDown={(ev) => move(ev, flatIdx, rowSeats.length)}
+                        onClick={() => select(s)}
+                        style={
+                          aisle > 0 && cIdx === aisle
+                            ? { gridColumnStart: aisle + 2 }
+                            : undefined
+                        }
+                        className={
+                          status +
+                          " seat " +
+                          s.section.replace(/\s+/g, "-") +
+                          " tier-" +
+                          (secIdx % 3)
+                        }
+                      >
+                        {status === "Sold" ? (
+                          <X />
+                        ) : status === "Held" ? (
+                          <Clock3 />
+                        ) : status === "Selected" ? (
+                          <Check />
+                        ) : s.accessible ? (
+                          <Accessibility />
+                        ) : (
+                          s.id
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
           </div>
@@ -280,7 +402,7 @@ export function Hall({
             <p>
               {sections
                 .map((name) => {
-                  const block = layout.seats.filter((s) => s.section === name);
+                  const block = hall.seats.filter((s) => s.section === name);
                   return (
                     name +
                     " " +
@@ -300,9 +422,11 @@ export function Hall({
           </div>
         </>
       )}
+
       <p className="illustrative">
-        Illustrative · {layout.version} · Up to six seats ·{" "}
-        {stock ? "Sandbox availability" : "Preview only"}
+        {hall.verified ? "Verified seating plan" : "Illustrative"} ·{" "}
+        {hall.version} · {hall.seats.length} seats ·{" "}
+        {stock ? "Live availability" : "Preview only"}
       </p>
     </>
   );

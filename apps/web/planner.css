@@ -113,7 +113,10 @@
   letter-spacing: 0.8px;
 }
 .stop-info h3 {
-  font-size: 2.48rem;
+  font-family: var(--font-editorial);
+  font-weight: 600;
+  font-size: 2.3rem;
+  line-height: 1.06;
   margin: 5px 0;
 }
 .stop-info p {

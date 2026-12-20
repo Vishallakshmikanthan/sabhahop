@@ -4,6 +4,7 @@ import { api, useSession } from "./client";
 import {
   layout,
   cash,
+  type HallLayout,
   type Show,
   type Seat,
   times,
@@ -219,6 +220,9 @@ export function Booking({
       seats: Record<string, string>;
       remaining: number;
       layout?: string | null;
+      verifiedLayout?: boolean;
+      stage?: number[] | null;
+      seatsSpec?: Seat[] | null;
       ticketingStatus?: string;
       maxPerOrder?: number;
       feeBps?: number;
@@ -229,6 +233,22 @@ export function Booking({
     [sale, reserve] = useState<Order>(),
     [now, time] = useState(Date.now()),
     [key, renew] = useState(crypto.randomUUID());
+
+  const activeHall: HallLayout =
+    stock?.seatsSpec && stock.seatsSpec.length
+      ? {
+          version: stock.layout || e.layout || "custom",
+          verified: !!stock.verifiedLayout,
+          stage: stock.stage || layout.stage,
+          seats: stock.seatsSpec,
+        }
+      : layout;
+
+  useEffect(() => {
+    if (!activeHall.seats.some((s) => s.id === focus.id)) {
+      look(activeHall.seats[Math.floor(activeHall.seats.length / 2)] || activeHall.seats[0]);
+    }
+  }, [activeHall.version]);
 
   const assigned = e.mode === "Reserved";
   const maxPerOrder = stock?.maxPerOrder ?? e.maxPerOrder ?? 6;
@@ -444,6 +464,7 @@ export function Booking({
             </>
           ) : assigned ? (
             <Hall
+              hall={activeHall}
               selection={selection}
               focus={focus}
               select={select}

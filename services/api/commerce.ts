@@ -1,6 +1,10 @@
 import { createHmac, createHash, randomUUID as id, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { layout, type Show, type Seat } from "../../packages/domain/model";
+import {
+  compileSeatingPlan,
+  seatingPlanSchema,
+} from "../../packages/domain/seating";
 import type { Query, Row, Store } from "./store";
 
 export class Fault extends Error {
@@ -59,6 +63,7 @@ const draft = z
     details: z.string().max(500).default(""),
     venue_id: z.string().max(80).optional(),
     layout_version: z.string().max(80).optional(),
+    seating_plan: seatingPlanSchema.optional(),
     max_per_order: z.int().min(1).max(10).default(6),
     fee_bps: z.int().min(0).max(2000).default(0),
     tax_bps: z.int().min(0).max(3000).default(0),
@@ -935,13 +940,50 @@ export function commerce(
           );
           const d = draft.parse(body);
           let chosenLayout: string | null = null;
+          let chosenVenueId: string | null = d.venue_id || null;
           let resolvedCapacity = d.capacity;
+          let resolvedPrice = d.price;
           if (d.mode === "Reserved") {
-            const ver = d.layout_version || layout.version;
-            const layoutDef = await resolveLayout(q, ver);
-            check(layoutDef, "Unknown venue layout version", 400);
-            chosenLayout = layoutDef.version;
-            resolvedCapacity = layoutDef.seats.length;
+            if (d.seating_plan) {
+              const compiled = compileSeatingPlan(d.seating_plan);
+              if (!chosenVenueId) {
+                const [existingVenue] = await q(
+                  "select id from venue where org=$1 and name=$2 limit 1",
+                  [activeOrg, d.venue],
+                );
+                if (existingVenue) {
+                  chosenVenueId = existingVenue.id;
+                } else {
+                  chosenVenueId = "ven-" + id().slice(0, 8);
+                  await q(
+                    "insert into venue(id,org,name,area,address) values($1,$2,$3,$4,'')",
+                    [chosenVenueId, activeOrg, d.venue, d.area],
+                  );
+                }
+              }
+              chosenLayout = "plan-" + id().slice(0, 8);
+              await q(
+                "insert into venue_layout_version(version,venue_id,org,verified,stage,seats,created_by) values($1,$2,$3,$4,$5,$6,$7)",
+                [
+                  chosenLayout,
+                  chosenVenueId,
+                  activeOrg,
+                  !!member.verified || !!sandbox || !!ctx.admin,
+                  JSON.stringify(compiled.stage),
+                  JSON.stringify(compiled.seats),
+                  actor,
+                ],
+              );
+              resolvedCapacity = compiled.seats.length;
+              resolvedPrice = compiled.minPrice;
+            } else {
+              const ver = d.layout_version || layout.version;
+              const layoutDef = await resolveLayout(q, ver);
+              check(layoutDef, "Unknown venue layout version", 400);
+              chosenLayout = layoutDef.version;
+              resolvedCapacity = layoutDef.seats.length;
+              resolvedPrice = Math.min(...layoutDef.seats.map((s) => s.price));
+            }
           }
           const data = {
             artist: d.artist,
@@ -952,7 +994,7 @@ export function commerce(
             end: d.end,
             form: d.form,
             mode: d.mode,
-            price: d.price,
+            price: resolvedPrice,
             capacity: resolvedCapacity,
             policy: d.policy,
             details: d.details,
@@ -961,7 +1003,7 @@ export function commerce(
             admission:
               d.mode === "Listing"
                 ? "Unknown"
-                : d.price
+                : resolvedPrice
                   ? "Ticketed"
                   : "Non-ticketed",
             layout: chosenLayout,
@@ -974,7 +1016,7 @@ export function commerce(
                 activeOrg,
                 JSON.stringify(data),
                 resolvedCapacity,
-                d.venue_id || null,
+                chosenVenueId,
                 chosenLayout,
                 d.max_per_order,
                 d.fee_bps,
@@ -991,7 +1033,7 @@ export function commerce(
                 activeOrg,
                 JSON.stringify(data),
                 resolvedCapacity,
-                d.venue_id || null,
+                chosenVenueId,
                 chosenLayout,
                 d.max_per_order,
                 d.fee_bps,

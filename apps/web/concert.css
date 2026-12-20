@@ -1,7 +1,7 @@
 .concert {
   position: relative;
   min-width: 0;
-  transition: translate 0.25s;
+  transition: translate 0.24s var(--ease-out-expo);
 }
 .card {
   width: 100%;
@@ -113,8 +113,10 @@
   align-items: center;
   gap: 6px;
   color: #fff8ef;
-  background: #170f0bd9;
-  border: 1px solid #ffefce38;
+  background: rgba(23, 15, 11, 0.72);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  border: 1px solid #ffefce42;
   border-radius: 100px;
   font-weight: 600;
   font-size: 0.76rem;
@@ -159,9 +161,9 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font: 400 15cqw/1.02 var(--serif);
+  font: 600 14.5cqw/1.05 var(--font-editorial);
   margin-top: 2%;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 .card-info {
   padding: 13px 2px 5px;
@@ -252,11 +254,12 @@ dialog {
   padding: 0;
   overscroll-behavior: contain;
 }
+dialog[open] {
+  animation: slide-in 0.3s var(--ease-spring);
+}
 dialog::backdrop {
   background: #080401ba;
-}
-dialog[open] {
-  animation: slide-in 0.25s ease-out;
+  backdrop-filter: blur(4px);
 }
 .sheet {
   padding: 24px;
@@ -280,7 +283,10 @@ dialog[open] {
   overflow-wrap: anywhere;
 }
 .detail h2 {
-  font-size: clamp(3rem, 5vw, 5rem);
+  font-family: var(--font-editorial);
+  font-weight: 600;
+  font-size: clamp(2.8rem, 4.9vw, 4.7rem);
+  line-height: 1.04;
   margin: 12px 0;
 }
 .facts {

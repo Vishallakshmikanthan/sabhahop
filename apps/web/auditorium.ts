@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { layout, type Seat } from "../../packages/domain/model";
 import { loadModel, dispose } from "./scene";
 
-export function furnish(scene: T.Scene) {
+export function furnish(scene: T.Scene, hallSeats: Seat[] = layout.seats) {
   const carpet = new T.MeshStandardMaterial({ color: 0x4a2620 });
   const wood = new T.MeshStandardMaterial({ color: 0x311812 });
   const velvet = new T.MeshStandardMaterial({
@@ -16,14 +16,15 @@ export function furnish(scene: T.Scene) {
     roughness: 0.31,
   });
   const glow = new T.MeshBasicMaterial({ color: 0xffbc64 });
-  // All chairs share the layout coordinates, with clear space at the two accessible positions.
-  const places = layout.seats.filter((s) => !s.accessible);
+  const places = hallSeats.filter((s) => !s.accessible);
+
   function repeat(
     geometry: T.BufferGeometry,
     m: T.Material,
     offsets: number[][],
     seats: Seat[],
   ) {
+    if (!seats.length) return;
     const group = new T.InstancedMesh(
       geometry,
       m,
@@ -38,6 +39,7 @@ export function furnish(scene: T.Scene) {
         );
     scene.add(group);
   }
+
   repeat(
     new RoundedBoxGeometry(0.59, 0.71, 0.14, 2, 0.066),
     velvet,
@@ -74,10 +76,23 @@ export function furnish(scene: T.Scene) {
     [[0, 0.89, 0.355]],
     places,
   );
-  const rows = layout.seats
-    .filter((s) => s.id.endsWith("6"))
-    .map((s) => ({ ...s, x: 0 }));
-  repeat(new T.BoxGeometry(11.6, 0.22, 1.04), carpet, [[0, -0.11, 0]], rows);
+
+  // Deduplicate rows dynamically so any custom auditorium seating plan renders proper risers
+  const rowMap = new Map<string, Seat>();
+  let maxAbsX = 5.2;
+  for (const s of hallSeats) {
+    if (!rowMap.has(s.row)) rowMap.set(s.row, { ...s, x: 0 });
+    maxAbsX = Math.max(maxAbsX, Math.abs(s.x) + 0.9);
+  }
+  const rows = [...rowMap.values()];
+  const hallWidth = Math.max(11.6, maxAbsX * 2);
+
+  repeat(
+    new T.BoxGeometry(hallWidth, 0.22, 1.04),
+    carpet,
+    [[0, -0.11, 0]],
+    rows,
+  );
   repeat(new T.BoxGeometry(1.16, 0.018, 1.04), wood, [[0, 0.009, 0]], rows);
   repeat(
     new T.BoxGeometry(0.04, 0.022, 0.82),
@@ -97,6 +112,7 @@ export function furnish(scene: T.Scene) {
     ],
     rows,
   );
+
   for (const x of [-5.29, 5.29]) {
     const rail = new T.Mesh(
       new T.CylinderGeometry(0.038, 0.038, 7.55, 12),
@@ -122,7 +138,7 @@ export function furnish(scene: T.Scene) {
     );
   }
   scene.add(petals);
-  const strip = new T.Mesh(new T.BoxGeometry(11.6, 0.045, 0.04), brass);
+  const strip = new T.Mesh(new T.BoxGeometry(hallWidth, 0.045, 0.04), brass);
   strip.position.set(0, 0.78, -2.78);
   scene.add(strip);
   scene.background = new T.Color(0x20130b);
@@ -138,6 +154,7 @@ export function furnish(scene: T.Scene) {
     scene.add(source);
   }
 }
+
 export function architecture(
   scene: T.Scene,
   ready: () => void,

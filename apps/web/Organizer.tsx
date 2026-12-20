@@ -1,4 +1,12 @@
 import { useEffect, useState, useRef } from "react";
+import {
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
+  AlertTriangle,
+  QrCode,
+  Users,
+} from "lucide-react";
 import { api, getSelectedOrg, setSelectedOrg, useSession } from "./client";
 import {
   cash,
@@ -6,6 +14,11 @@ import {
   times,
   type Show,
 } from "../../packages/domain/model";
+import {
+  SEATING_PRESETS,
+  type SeatingPlanSpec,
+} from "../../packages/domain/seating";
+import { SeatingPlanField } from "./SeatingPlanField";
 
 type Entry = {
   id: string;
@@ -244,6 +257,10 @@ export function Organizer({
     [edit, select] = useState<Entry>(),
     [event, choose] = useState(""),
     [mode, change] = useState("RSVP"),
+    [seatingPlan, setSeatingPlan] = useState<SeatingPlanSpec>(
+      SEATING_PRESETS.classic,
+    ),
+    [layoutMode, setLayoutMode] = useState<"custom" | "saved">("custom"),
     [inviteCode, setInviteCode] = useState(""),
     [loadingOrgs, setLoadingOrgs] = useState(true);
 
@@ -322,6 +339,13 @@ export function Organizer({
   const total = (data?.orders || [])
     .filter((o) => o.status === "CONFIRMED")
     .reduce((a, b) => a + b.amount, 0);
+  const totalScans = (data?.orders || []).reduce(
+    (sum, o) => sum + Number(o.scans || 0),
+    0,
+  );
+  const publishedCount = (data?.events || []).filter(
+    (e) => e.state === "PUBLISHED",
+  ).length;
 
   const verifiedLayouts = (data?.venues || []).flatMap((v) =>
     (v.layouts || []).map((l) => ({
@@ -359,6 +383,35 @@ export function Organizer({
           {data.verified ? "Verified sabha" : "Verification pending"}
           {data.paid ? " · Paid ticketing enabled" : " · Free RSVP / Listing"}
           {!isProd ? " · Simulated sales only" : ""}
+        </div>
+      )}
+      {data && (
+        <div className="kpi-strip" aria-label="Organizer summary">
+          <div className="kpi-card">
+            <span className="kpi-label">
+              <CalendarDays /> Published shows
+            </span>
+            <strong>{publishedCount}</strong>
+          </div>
+          <div className="kpi-card">
+            <span className="kpi-label">
+              <BarChart3 /> Confirmed sales
+            </span>
+            <strong>{cash(total)}</strong>
+          </div>
+          <div className="kpi-card">
+            <span className="kpi-label">
+              <QrCode /> Door check-ins
+            </span>
+            <strong>{totalScans}</strong>
+          </div>
+          <div className="kpi-card">
+            <span className="kpi-label">
+              {data.issues.length ? <AlertTriangle /> : <CheckCircle2 />} Review
+              queue
+            </span>
+            <strong>{data.issues.length}</strong>
+          </div>
         </div>
       )}
       <strong role="status">{message}</strong>
@@ -454,13 +507,25 @@ export function Organizer({
                     end: mins(f.end),
                     price:
                       mode === "Reserved"
-                        ? 35000
+                        ? Math.min(
+                            ...seatingPlan.sections.map((s) => s.price),
+                          ) || 35000
                         : Math.round(Number(f.price || 0) * 100),
-                    capacity: Number(f.capacity || 96),
+                    capacity:
+                      mode === "Reserved"
+                        ? seatingPlan.sections.reduce(
+                            (n, s) => n + s.rows * s.seatsPerRow,
+                            0,
+                          )
+                        : Number(f.capacity || 96),
                     max_per_order: Number(f.max_per_order || 6),
                     layout_version:
-                      mode === "Reserved"
+                      mode === "Reserved" && layoutMode === "saved"
                         ? f.layout_version || undefined
+                        : undefined,
+                    seating_plan:
+                      mode === "Reserved" && layoutMode === "custom"
+                        ? seatingPlan
                         : undefined,
                   },
                   edit ? "PATCH" : "POST",
@@ -534,18 +599,51 @@ export function Organizer({
                 />
               </label>
               {mode === "Reserved" ? (
-                <label>
-                  Hall layout
-                  <select name="layout_version" defaultValue="">
-                    <option value="">Default 96-seat layout (₹350 / ₹600)</option>
-                    {verifiedLayouts.map((l) => (
-                      <option key={l.version} value={l.version}>
-                        {l.venueName} · {l.version} ({l.seatCount} seats
-                        {l.verified ? " · Verified" : " · Unverified"})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="full-span stack">
+                  {verifiedLayouts.length > 0 && (
+                    <div className="row">
+                      <button
+                        type="button"
+                        className={
+                          layoutMode === "custom" ? "cta" : "outline"
+                        }
+                        onClick={() => setLayoutMode("custom")}
+                      >
+                        Build custom seating plan
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          layoutMode === "saved" ? "cta" : "outline"
+                        }
+                        onClick={() => setLayoutMode("saved")}
+                      >
+                        Use saved hall layout
+                      </button>
+                    </div>
+                  )}
+                  {layoutMode === "saved" && verifiedLayouts.length > 0 ? (
+                    <label>
+                      Saved hall layout
+                      <select name="layout_version" defaultValue="">
+                        <option value="">
+                          Default 96-seat layout (₹350 / ₹600)
+                        </option>
+                        {verifiedLayouts.map((l) => (
+                          <option key={l.version} value={l.version}>
+                            {l.venueName} · {l.version} ({l.seatCount} seats
+                            {l.verified ? " · Verified" : " · Unverified"})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <SeatingPlanField
+                      value={seatingPlan}
+                      onChange={setSeatingPlan}
+                    />
+                  )}
+                </div>
               ) : (
                 <label>
                   Capacity
@@ -712,7 +810,9 @@ export function Organizer({
 
             {data.role === "owner" && (
               <details>
-                <summary>Venues, team invites & controls</summary>
+                <summary>
+                  <Users /> Venues, team invites & controls
+                </summary>
                 <div className="stack">
                   <h4>Add hall / layout</h4>
                   <form

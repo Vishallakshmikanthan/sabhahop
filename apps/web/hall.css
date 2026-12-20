@@ -28,7 +28,7 @@
   width: calc((100% - 8px) / 3);
   border-radius: 100px;
   translate: calc(var(--index) * 100%) 0;
-  transition: translate 0.23s ease;
+  transition: translate 0.28s var(--ease-spring);
 }
 .segments button {
   padding: 0 13px;
@@ -52,9 +52,21 @@
   font-weight: 700;
 }
 .seats {
-  width: min(100%, 680px);
+  width: min(100%, 720px);
   margin: auto;
   gap: 8px;
+}
+.seats.dynamic-hall {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.seat-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 .seats .seat {
   min-width: 0;
@@ -62,12 +74,32 @@
   border-radius: 9px 9px 4px 4px;
   box-shadow: inset 0 -3px 0 #0002;
   font-size: 0.79rem;
+  transition:
+    transform 0.16s var(--ease-spring),
+    border-color 0.16s var(--ease-out-expo),
+    background-color 0.16s var(--ease-out-expo);
 }
-.seats .seat.Front:not(.Selected) {
+.seats .seat.Selected {
+  animation: seat-pop 0.22s var(--ease-spring);
+}
+@keyframes seat-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.seats .seat.Front:not(.Selected),
+.seats .seat.tier-0:not(.Selected) {
   border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
 }
-.seats .seat.Rear:not(.Selected) {
+.seats .seat.Rear:not(.Selected),
+.seats .seat.tier-1:not(.Selected) {
   border-color: color-mix(in srgb, var(--ok) 48%, var(--line));
+}
+.seats .seat.tier-2:not(.Selected) {
+  border-color: color-mix(in srgb, #8eb2e6 50%, var(--line));
 }
 .seat.Held,
 .seat.Sold {
@@ -197,17 +229,15 @@
     padding: 12px;
     gap: 10px;
   }
-  .seats {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) 0.52fr repeat(
-        6,
-        minmax(0, 1fr)
-      );
-    gap: 5px 2px;
-    overflow: visible;
+  .seats.dynamic-hall {
+    gap: 5px;
     padding: 0;
   }
+  .seat-row {
+    gap: 2px;
+  }
   .seats .seat {
-    font-size: clamp(0.61rem, 2.7vw, 0.79rem);
+    font-size: clamp(0.58rem, 2.5vw, 0.79rem);
     min-height: 33px;
     border-radius: 6px 6px 3px 3px;
   }

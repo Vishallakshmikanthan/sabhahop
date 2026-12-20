@@ -11,7 +11,13 @@
   --orange: #ff6a30;
   --ok: #8dc7a4;
   --focus: #ffb28c;
-  --serif: "Instrument Serif", Georgia, serif;
+  --font-brand: "Cinzel Variable", Georgia, serif;
+  --font-heading: "Playfair Display Variable", Georgia, serif;
+  --font-editorial: "Cormorant Garamond", "Instrument Serif", Georgia, serif;
+  --serif: var(--font-heading);
+  --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.32, 0.72, 0, 1);
   color-scheme: dark;
   font:
     16px "DM Sans Variable",
@@ -81,6 +87,16 @@ a,
   font-weight: 550;
   font-size: 0.93rem;
   min-height: 44px;
+  transition:
+    color 0.18s var(--ease-out-expo),
+    background-color 0.18s var(--ease-out-expo),
+    border-color 0.18s var(--ease-out-expo),
+    transform 0.14s var(--ease-press),
+    box-shadow 0.2s var(--ease-out-expo);
+}
+button:active:not(:disabled),
+a:active {
+  transform: scale(0.975);
 }
 button:hover,
 a:hover,
@@ -114,8 +130,17 @@ header {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+}
+header:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  pointer-events: none;
 }
 .mast,
 .city,
@@ -140,8 +165,8 @@ footer {
   gap: clamp(12px, 2vw, 32px);
 }
 .logo {
-  font: 600 1.7rem Georgia;
-  letter-spacing: -1.5px;
+  font: 600 1.48rem var(--font-brand);
+  letter-spacing: 0.04em;
 }
 .logo svg {
   width: 35px;
@@ -217,7 +242,7 @@ nav:after {
   width: 33.33%;
   scale: 0.64 1;
   translate: calc(var(--tab) * 100%) 0;
-  transition: translate 0.32s ease;
+  transition: translate 0.36s var(--ease-spring);
 }
 nav svg,
 .mobile {
@@ -243,11 +268,21 @@ nav svg,
   position: absolute;
   top: 92%;
   right: 0;
-  box-shadow: 0 15px 45px #0006;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: 0 18px 48px #0007;
   display: grid;
-  min-width: 225px;
+  min-width: 235px;
   padding: 12px;
-  z-index: 1;
+  z-index: 6;
+  animation: pop-in 0.22s var(--ease-spring);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
 }
 .label,
 small {
@@ -283,13 +318,14 @@ small {
 h1,
 h2,
 h3 {
-  font: 400 3.1rem/1.08 var(--serif);
-  letter-spacing: -0.025em;
+  font: 500 2.8rem/1.12 var(--font-heading);
+  letter-spacing: -0.02em;
 }
 h1 {
-  font-size: clamp(70px, 7.85vw, 106px);
-  letter-spacing: -0.025em;
-  word-spacing: 0.045em;
+  font-family: var(--font-brand);
+  font-weight: 600;
+  font-size: clamp(64px, 7.6vw, 106px);
+  letter-spacing: 0.02em;
   line-height: 1.04;
   margin: 19px 0 16px;
 }
@@ -361,12 +397,13 @@ p {
 }
 
 h3 {
-  font-size: 2.1rem;
+  font-size: 1.85rem;
   margin-top: 7px;
 }
 
 input,
-select {
+select,
+textarea {
   padding: 11px;
   border-radius: 10px;
   background: var(--raised);
@@ -375,10 +412,16 @@ select {
   color: inherit;
   min-height: 44px;
   max-width: 100%;
+  transition: border-color 0.16s var(--ease-out-expo);
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
 h2 {
-  font-size: 2.65rem;
+  font-size: 2.35rem;
 }
 .grid {
   display: grid;
@@ -437,8 +480,10 @@ footer.wrap {
     left: 0;
     right: 0;
     height: var(--dock);
-    background: var(--bg);
-    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(14px) saturate(1.25);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    border-top: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
     padding-bottom: env(safe-area-inset-bottom);
   }
   nav button {

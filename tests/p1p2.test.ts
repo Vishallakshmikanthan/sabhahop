@@ -6,6 +6,10 @@ import { embedded } from "../services/api/store";
 import { commerce, expire } from "../services/api/commerce";
 import { accept, drain } from "../services/worker/razorpay";
 import { parseMfacText } from "../services/importer/mfac";
+import {
+  compileSeatingPlan,
+  parseSeatingPlanText,
+} from "../packages/domain/seating";
 
 test("P1+P2: Org onboarding, admin verification, staff invites, door lookup, reschedule, pause & late-capture re-reserve", async (t) => {
   const pg = new PGlite();
@@ -318,4 +322,116 @@ test("MFAC PDF text parser extracts dated concerts, normalizes Jan 1 typo, keeps
   assert.equal(parsed[1].form, "Veena");
   assert.equal(parsed[3].date, "2027-01-01");
   assert.equal(parsed[3].area, "Mylapore");
+});
+
+test("Custom organizer auditorium seating plan compiles, publishes, returns custom inventory and books exact seats", async (t) => {
+  const pg = new PGlite();
+  const db = await embedded(pg);
+  t.after(() => pg.close());
+
+  const parsedPlan = parseSeatingPlanText(
+    "VIP: 2x6 @ 800 (aisle 3, accessible)\nBalcony: 2x8 @ 400 (aisle 4, balcony)",
+  );
+  const compiled = compileSeatingPlan(parsedPlan);
+  assert.equal(compiled.seats.length, 28);
+  assert.equal(compiled.minPrice, 40000);
+  assert.equal(compiled.seats[0].id, "A1");
+  assert.equal(compiled.seats[0].accessible, true);
+  assert.equal(compiled.seats[12].section, "Balcony");
+  assert.ok(compiled.seats[12].y > compiled.seats[0].y + 1.5);
+
+  const api = commerce(db, "s".repeat(48), false);
+  await db(async (q) => {
+    await q(
+      "insert into organization(id,name,verified,paid) values('sabha-1','Karpagam Hall',true,true)",
+    );
+    await q("insert into membership values('org-owner','sabha-1','owner')");
+  });
+
+  const ev = (await api.dispatch(
+    "POST",
+    "/organizer/events",
+    {
+      artist: "Custom Hall Recital",
+      venue: "Karpagam Auditorium",
+      area: "Mylapore",
+      date: "2026-12-27",
+      start: 960,
+      end: 1080,
+      form: "Veena",
+      mode: "Reserved",
+      price: 40000,
+      capacity: 28,
+      policy: "Full refund prior to entry.",
+      seating_plan: parsedPlan,
+    },
+    "org-owner",
+    "sabha-1",
+  )) as { id: string };
+
+  await api.dispatch(
+    "POST",
+    `/organizer/events/${ev.id}/review`,
+    { rev: 1 },
+    "org-owner",
+    "sabha-1",
+  );
+  await api.dispatch(
+    "POST",
+    `/organizer/events/${ev.id}/publish`,
+    { rev: 2 },
+    "org-owner",
+    "sabha-1",
+  );
+
+  const inv = (await api.dispatch(
+    "GET",
+    `/events/${ev.id}/inventory`,
+    {},
+    "",
+  )) as {
+    capacity: number;
+    remaining: number;
+    verifiedLayout: boolean;
+    seatsSpec: { id: string; price: number }[];
+  };
+  assert.equal(inv.capacity, 28);
+  assert.equal(inv.remaining, 28);
+  assert.equal(inv.verifiedLayout, true);
+  assert.equal(inv.seatsSpec.length, 28);
+
+  // Book 1 VIP seat (A2 = ₹800 = 80000) + 1 Balcony seat (C4 = ₹400 = 40000) = 120000 paise
+  const sale = (await api.dispatch(
+    "POST",
+    "/orders",
+    {
+      event: ev.id,
+      key: randomUUID(),
+      seats: ["A2", "C4"],
+      qty: 2,
+      amount: 120000,
+    },
+    "buyer-custom",
+    "sabha-1",
+    { email: "buyer@example.com" },
+  )) as { id: string; amount: number; status: string };
+  assert.equal(sale.amount, 120000);
+  assert.equal(sale.status, "RESERVED");
+
+  // Second buyer cannot steal A2 while held
+  await assert.rejects(
+    api.dispatch(
+      "POST",
+      "/orders",
+      {
+        event: ev.id,
+        key: randomUUID(),
+        seats: ["A2"],
+        qty: 1,
+        amount: 80000,
+      },
+      "buyer-other",
+      "sabha-1",
+    ),
+  );
 });

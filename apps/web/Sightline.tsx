@@ -1,26 +1,46 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { layout, type Seat } from "../../packages/domain/model";
+import {
+  layout as defaultLayout,
+  type HallLayout,
+  type Seat,
+} from "../../packages/domain/model";
 import { surface } from "./scene";
 import { furnish, architecture } from "./auditorium";
-type Position = { seat: Seat; second?: Seat; reset: number };
+
+type Position = {
+  seat: Seat;
+  second?: Seat;
+  reset: number;
+  hall?: HallLayout;
+};
+
 const eye = (s: Seat) => new T.Vector3(s.x, s.y + 1.19, s.z);
 const overview = new T.Vector3(0, 5.35, 7.91);
-export default function Sightline({ seat, second, reset }: Position) {
+
+export default function Sightline({
+  seat,
+  second,
+  reset,
+  hall = defaultLayout,
+}: Position) {
   const host = useRef<HTMLDivElement>(null);
   const [failed, set] = useState(false);
   const move = useRef<(p: Position) => void>(() => {});
+  const hallVersion = hall.version;
+
   useEffect(() => {
     if (failed) return;
     const el = host.current!;
     const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(58, 1, 0.04, 40);
+    const camera = new T.PerspectiveCamera(58, 1, 0.04, 48);
     const alternate = camera.clone();
     camera.position.copy(overview);
     let other: Seat | undefined,
       frame = 0,
       loaded = false,
       dead = false;
+
     function render(renderer: T.WebGLRenderer) {
       const vertical = el.clientWidth < 580;
       el.dataset.stacked = String(vertical);
@@ -30,7 +50,7 @@ export default function Sightline({ seat, second, reset }: Position) {
       function pane(cam: T.PerspectiveCamera, left: number, bottom: number) {
         cam.aspect = w / h;
         cam.fov = T.MathUtils.clamp(84 / cam.aspect, 51, 75);
-        cam.lookAt(layout.stage[0], layout.stage[1], layout.stage[2]);
+        cam.lookAt(hall.stage[0], hall.stage[1], hall.stage[2]);
         cam.updateProjectionMatrix();
         renderer.setViewport(left, bottom, w, h);
         renderer.setScissor(left, bottom, w, h);
@@ -43,6 +63,7 @@ export default function Sightline({ seat, second, reset }: Position) {
       }
       renderer.setScissorTest(false);
     }
+
     const fail = () => {
       if (!dead) set(true);
     };
@@ -53,10 +74,11 @@ export default function Sightline({ seat, second, reset }: Position) {
       fail();
       return;
     }
-    furnish(scene);
+    furnish(scene, hall.seats);
     let target: Position;
     let version = -1;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
+
     function fly(p: Position) {
       target = p;
       if (!loaded) return;
@@ -96,8 +118,15 @@ export default function Sightline({ seat, second, reset }: Position) {
       screen.destroy();
       move.current = () => {};
     };
-  }, [failed]);
-  useEffect(() => move.current({ seat, second, reset }), [seat, second, reset]);
+  }, [failed, hallVersion]);
+
+  useEffect(() => move.current({ seat, second, reset, hall }), [
+    seat,
+    second,
+    reset,
+    hall,
+  ]);
+
   if (failed)
     return <p role="status">3D unavailable. Use the map or seat list.</p>;
   return (

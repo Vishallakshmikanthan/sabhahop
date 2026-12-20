@@ -52,7 +52,24 @@ export const clock = (m: number) =>
 export const times = (e: Show) =>
   clock(e.start) + (e.end ? " – " + clock(e.end) : " · End unconfirmed");
 export const cash = (n: number) => "₹" + (n / 100).toLocaleString("en-IN");
-export const layout = {
+export type Seat = {
+  id: string;
+  row: string;
+  x: number;
+  z: number;
+  y: number;
+  accessible: boolean;
+  section: string;
+  price: number;
+  aisleAfter?: number;
+};
+export type HallLayout = {
+  version: string;
+  verified: boolean;
+  stage: number[];
+  seats: Seat[];
+};
+export const layout: HallLayout & { unit: string } = {
   version: "lotus-1",
   verified: false,
   stage: [0, 1.45, -4],
@@ -69,7 +86,7 @@ export const layout = {
       accessible: row === 0 && [0, 11].includes(n),
       section: row < 4 ? "Front" : "Rear",
       price: row < 4 ? 60000 : 35000,
+      aisleAfter: 6,
     };
   }),
 };
-export type Seat = (typeof layout.seats)[number];
