@@ -1,6 +1,12 @@
 import * as T from "three";
 import { studio, loadModel, surface, dispose } from "./scene";
 import type { Timeline } from "./motion";
+
+function smoothstep(edge0: number, edge1: number, x: number) {
+  const t = T.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 export const stage: Timeline = (host, request, fail) => {
   const scene = studio();
   const camera = new T.PerspectiveCamera(20, 1, 0.1, 80);
@@ -11,15 +17,30 @@ export const stage: Timeline = (host, request, fail) => {
     fail,
     request,
   );
-  const light = new T.PointLight(0xffac54, 0, 12);
-  light.position.set(-1, 3, 2);
+  const light = new T.PointLight(0xffac54, 0.6, 16);
+  light.position.set(-0.6, 3.4, 2.8);
   scene.add(light);
+
   let x = 0,
     y = 0,
     targetX = 0,
     targetY = 0,
-    start = 0,
+    smoothedP = 0,
+    loaded = false,
     dead = false;
+
+  function readScrollProgress() {
+    const rect = host.getBoundingClientRect();
+    const styles = getComputedStyle(document.documentElement);
+    const head = parseFloat(styles.getPropertyValue("--head")) || 76;
+    const dock = parseFloat(styles.getPropertyValue("--dock")) || 0;
+    const span = Math.max(
+      1,
+      host.offsetHeight - (window.innerHeight - head - dock),
+    );
+    return T.MathUtils.clamp((head - rect.top) / span, 0, 1);
+  }
+
   function pointer(e: PointerEvent) {
     if (e.pointerType !== "mouse") return;
     const rect = host.getBoundingClientRect();
@@ -27,61 +48,70 @@ export const stage: Timeline = (host, request, fail) => {
     targetY = (e.clientY - rect.top) / rect.height - 0.5;
     request();
   }
+
   function reset() {
     targetX = targetY = 0;
     request();
   }
+
   host.addEventListener("pointermove", pointer);
   host.addEventListener("pointerleave", reset);
+
   loadModel("veena")
     .then((model) => {
       if (dead) return dispose(model);
       scene.add(model);
-      start = performance.now();
+      smoothedP = readScrollProgress();
+      loaded = true;
       request();
     })
     .catch(() => {
       if (!dead) fail();
     });
+
   return {
-    frame(now) {
-      if (!start) return;
-      const t = T.MathUtils.clamp((now - start) / 1750, 0, 1);
-      const reveal = 1 - (1 - t) ** 3;
-      const rect = host.getBoundingClientRect();
-      const progress = T.MathUtils.clamp(
-        (parseFloat(getComputedStyle(host).getPropertyValue("--head")) -
-          rect.top) /
-          rect.height,
-        0,
-        1,
-      );
+    frame() {
+      if (!loaded) return;
+      const targetP = readScrollProgress();
+      // Gently smooth rapid mousewheel jumps while staying strictly synced to scroll (no autonomous autoplay)
+      smoothedP += (targetP - smoothedP) * 0.22;
+      if (Math.abs(targetP - smoothedP) < 0.0008) smoothedP = targetP;
+
+      const veenaReveal = 1 - (1 - smoothstep(0.08, 0.66, smoothedP)) ** 3;
+      const settle = smoothstep(0.62, 1.0, smoothedP);
+
       x += (targetX - x) * 0.12;
       y += (targetY - y) * 0.12;
-      const radius = 15.5 + 1.6 * (1 - reveal) - 1.8 * progress;
-      const angle = -0.23 * (1 - reveal) + 0.18 * x + 0.13 * progress;
+
+      // Dramatic full-stage sweep synced 100% to user scroll:
+      // Starts close in dramatic shadow -> sweeps out to reveal full Saraswati Veena -> gently settles for SabhaHop lockup
+      const radius = 11.4 + 4.4 * veenaReveal + 1.4 * settle;
+      const angle =
+        -0.36 * (1 - veenaReveal) + 0.08 * settle + 0.16 * x;
       camera.position.set(
-        0.54 + Math.sin(angle) * radius,
-        6.7 + 1.5 * y + 1.8 * progress,
+        0.35 + Math.sin(angle) * radius,
+        5.4 + 1.5 * veenaReveal + 1.4 * settle + 1.2 * y,
         Math.cos(angle) * radius,
       );
-      camera.lookAt(0.54, 2.13 - 0.22 * progress, 0);
+      camera.lookAt(0.35, 2.08 - 0.15 * settle, 0);
       camera.fov = T.MathUtils.radToDeg(
-        2 * Math.atan(Math.max(5.25, 11 / camera.aspect) / 32.2),
+        2 * Math.atan(Math.max(4.9, 10.6 / camera.aspect) / 31.2),
       );
       camera.updateProjectionMatrix();
-      light.intensity = 6 * reveal;
-      host.style.setProperty("--opening", String(reveal));
-      host.style.setProperty("--scroll", String(progress));
+
+      light.intensity = 0.6 + 6.8 * veenaReveal;
       host.style.setProperty("--pointer", String(x));
       screen.draw();
       host.dataset.ready = "true";
-      return t < 1 || Math.abs(x - targetX) + Math.abs(y - targetY) > 0.001;
+
+      return (
+        Math.abs(targetP - smoothedP) > 0.0008 ||
+        Math.abs(x - targetX) + Math.abs(y - targetY) > 0.001
+      );
     },
     destroy() {
       dead = true;
-      for (const prop of ["--opening", "--scroll", "--pointer"])
-        host.style.removeProperty(prop);
+      host.style.removeProperty("--pointer");
       host.removeEventListener("pointermove", pointer);
       host.removeEventListener("pointerleave", reset);
       screen.destroy();

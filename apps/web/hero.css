@@ -1,265 +1,427 @@
 .hero {
+  --p: 0;
+  --curtain: 0;
+  --veena: 0;
+  --brand: 0;
+  --cue: 1;
   position: relative;
+  height: 265svh;
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: clip;
   color: #fff8ef;
-  background: #1a0d0a;
+  background: #120705;
   border-bottom: 1px solid #794527;
 }
-.hero-inner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: clamp(350px, 42vh, 456px);
+
+.hero-sticky {
+  position: sticky;
+  top: var(--head);
+  height: calc(100svh - var(--head) - var(--dock));
+  min-height: 440px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
 }
+
+/* Full-bleed theatrical stage + centered dramatic Veena */
 .art {
   position: absolute;
-  z-index: -2;
-  right: -1%;
-  width: 60%;
-  height: 100%;
-  top: 0;
-  mask-image: linear-gradient(90deg, transparent, #000 26%);
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
+  pointer-events: none;
 }
+
 .art img,
+.veena-wrap,
 .live,
 .live canvas,
 .beam,
-.wings {
+.stage-scrim {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
+
 .stage {
-  object-fit: fill;
-  object-position: 50% 57%;
-  transform: scale(1.05)
-    translate(calc(var(--pointer, 0) * -1%), calc(var(--scroll, 0) * 2%));
-  filter: brightness(0.79);
+  object-fit: cover;
+  object-position: 50% 56%;
+  transform: scale(calc(1.12 - var(--veena) * 0.06))
+    translate(
+      calc(var(--pointer, 0) * -1.2%),
+      calc(var(--p) * 2.5%)
+    );
+  filter: brightness(calc(0.32 + var(--curtain) * 0.52));
 }
+
+.beam {
+  background:
+    conic-gradient(
+      from 154deg at 50% -18%,
+      transparent 4deg,
+      #ffd18a3d 22deg,
+      transparent 30deg,
+      #ffb14a52 40deg,
+      transparent 58deg
+    ),
+    radial-gradient(
+      ellipse 56% 52% at 50% 56%,
+      #ff9f4536,
+      transparent 74%
+    );
+  mix-blend-mode: screen;
+  opacity: calc(0.08 + var(--curtain) * 0.92);
+  mask-image: linear-gradient(#000 18%, transparent 94%);
+  transform: translateX(calc(var(--pointer, 0) * 3.5%));
+}
+
+.veena-wrap {
+  display: grid;
+  place-items: center;
+  transform: translateY(calc((1 - var(--veena)) * 6% + var(--brand) * 8%))
+    scale(calc(0.86 + var(--veena) * 0.18 - var(--brand) * 0.05));
+  opacity: calc(0.15 + var(--veena) * 0.85);
+}
+
 .veena,
 .live {
-  filter: drop-shadow(2px 13px 8px #120403bf);
-  transition: opacity 0.45s;
+  filter: drop-shadow(0 24px 30px #090201e6);
+  transition: opacity 0.4s;
 }
+
 .veena {
   object-fit: contain;
-  scale: 1.1;
-  translate: -3% 0;
+  width: min(92vw, 980px);
+  height: min(76vh, 640px);
+  inset: auto;
+  filter: brightness(calc(0.52 + var(--veena) * 0.56))
+    drop-shadow(0 24px 30px #090201e6);
 }
+
 .live,
 .hero[data-ready] .veena {
   opacity: 0;
 }
+
 .hero[data-ready] .live {
   opacity: 1;
-  translate: 1% 0;
 }
-.beam {
-  background: conic-gradient(
-    from 149deg at 70% -23%,
-    transparent 3deg,
-    #ffc98033 28deg,
-    transparent 33deg,
-    #ffb74f47 44deg,
-    transparent 64deg
-  );
-  mix-blend-mode: screen;
-  opacity: calc(0.15 + var(--opening, 1) * 0.85);
-  mask-image: linear-gradient(#000 16%, transparent 87%);
-  transform: translateX(calc(var(--pointer, 0) * 4%));
-}
-.wings:before,
-.wings:after {
-  content: "";
-  position: absolute;
-  top: -10%;
-  height: 120%;
-  width: 36%;
-  border-radius: 0 0 25% 0;
-  background: repeating-linear-gradient(
-    92deg,
-    #270905 0%,
-    #7b2414 6%,
-    #290504 11%,
-    #160301 14%,
-    #4a0b07 19%
-  );
-  box-shadow: 8px 0 18px #140200d9;
-  border-right: 3px double #c68240;
-}
-.wings:before {
-  transform: translateX(
-      calc(-12% - var(--opening, 1) * 70% - var(--scroll, 0) * 30%)
-    )
-    skew(-9deg);
-}
-.wings:after {
-  right: 0;
-  transform: translateX(
-      calc(55% + var(--opening, 1) * 35% + var(--scroll, 0) * 20%)
-    )
-    scaleX(-1) skew(-8deg);
-}
-.hero:before,
-.hero:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-}
-.hero:before {
+
+.stage-scrim {
   background:
-    linear-gradient(90deg, #1a0d0a 18%, #1a0d0aba 35%, transparent 63%),
-    linear-gradient(0deg, #18080455, transparent 30%);
+    radial-gradient(
+      ellipse 72% 60% at 50% 34%,
+      #14070500 0%,
+      #14070580 calc(40% + var(--brand) * 20%),
+      #120604d9 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(16, 7, 5, calc(0.32 + var(--brand) * 0.42)) 0%,
+      rgba(16, 7, 5, calc(0.08 + var(--brand) * 0.28)) 48%,
+      rgba(16, 7, 5, 0.72) 100%
+    );
 }
-.hero:after {
-  background: radial-gradient(ellipse at 18% 54%, #7b2b122d, transparent 50%);
-}
+
 .engraving {
   position: absolute;
-  left: -320px;
-  top: -190px;
-  width: 780px;
-  height: 780px;
-  z-index: -1;
+  width: min(82vw, 760px);
+  height: min(82vw, 760px);
+  z-index: 1;
   fill: none;
-  stroke: #c48846;
-  stroke-width: 0.23;
-  opacity: 0.32;
-  mask-image: linear-gradient(90deg, #000 18%, transparent 81%);
+  stroke: #d4944e;
+  stroke-width: 0.22;
+  opacity: calc(var(--veena) * 0.28);
+  transform: scale(calc(0.82 + var(--veena) * 0.22))
+    rotate(calc(var(--p) * 18deg));
+  pointer-events: none;
 }
+
+/* Theatrical Two-Panel Sabha Curtains */
+.curtains {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.curtain {
+  position: absolute;
+  top: -6%;
+  height: 112%;
+  width: 53%;
+  background:
+    linear-gradient(180deg, #1b0403cc 0%, transparent 18%, transparent 82%, #0e0201d9 100%),
+    repeating-linear-gradient(
+      90deg,
+      #2b0604 0%,
+      #6f1910 3.2%,
+      #8c2416 5.4%,
+      #3f0b07 8.4%,
+      #180302 10.5%,
+      #59110a 13.5%,
+      #250503 16.5%
+    );
+  box-shadow:
+    inset 0 0 60px #0d0100cc,
+    0 0 42px #090100f0;
+  will-change: transform;
+}
+
+.curtain-left {
+  left: -2%;
+  width: 52.2%;
+  border-right: 4px double #d99b52;
+  border-radius: 0 0 calc(var(--curtain) * 20%) 0;
+  transform-origin: top left;
+  transform: translateX(calc(var(--curtain) * -102%))
+    skewX(calc(var(--curtain) * -6deg));
+}
+
+.curtain-right {
+  right: -2%;
+  width: 52.2%;
+  border-left: 4px double #d99b52;
+  border-radius: 0 0 0 calc(var(--curtain) * 20%);
+  transform-origin: top right;
+  transform: translateX(calc(var(--curtain) * 102%))
+    skewX(calc(var(--curtain) * 6deg));
+}
+
+.curtain-valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  background: linear-gradient(180deg, #3c0a06, #180302);
+  border-bottom: 2px solid #c68240;
+  box-shadow: 0 8px 24px #090100d4;
+  transform: translateY(calc(var(--curtain) * -100%));
+}
+
+/* Closed Curtain Emblem (fades away as curtains begin parting) */
+.curtain-seal {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  pointer-events: none;
+  opacity: var(--cue);
+  transform: scale(calc(0.92 + var(--cue) * 0.08))
+    translateY(calc((1 - var(--cue)) * -18px));
+}
+
+.curtain-seal img {
+  width: 62px;
+  height: 62px;
+  filter: drop-shadow(0 8px 22px #090100cc);
+}
+
+.curtain-seal span {
+  font-size: 0.92rem;
+  letter-spacing: 2.2px;
+  color: #f4d3a7;
+  text-shadow: 0 2px 10px #0a0100;
+}
+
+/* SabhaHop Brand Reveal & Hero Actions */
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  height: 100%;
+  padding-bottom: 42px;
+}
+
 .intro {
-  padding: 32px 0 36px;
-  width: 52%;
+  max-width: 780px;
+  display: grid;
+  justify-items: center;
+  opacity: var(--brand);
+  transform: translateY(calc((1 - var(--brand)) * 34px))
+    scale(calc(0.96 + var(--brand) * 0.04));
+  will-change: transform, opacity;
 }
+
+.intro:focus-within {
+  opacity: 1;
+}
+
+.intro .label {
+  justify-content: center;
+  text-shadow: 0 2px 12px #0a0201;
+}
+
 .intro h1 {
-  font-size: clamp(66px, 7.7vw, 118px);
-  margin: 12px 0 8px;
+  font-size: clamp(64px, 9.6vw, 136px);
+  line-height: 0.96;
+  margin: 14px 0 12px;
+  letter-spacing: -0.03em;
+  text-shadow: 0 12px 36px #0b0301e0;
 }
-.intro p {
-  color: #e6d4c6;
-  margin: 0 0 25px;
-  font-size: 1.06rem;
+
+.intro .tagline {
+  color: #f4e6d8;
+  margin: 0 auto 26px;
+  font-size: clamp(1rem, 1.55vw, 1.22rem);
+  max-width: 560px;
+  text-shadow: 0 2px 16px #090201e6;
 }
-@media (min-width: 1440px) {
-  .art {
-    width: min(60%, 995px);
-    right: calc((100vw - 1440px) * 0.22 - 16px);
+
+.intro .row {
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Scroll to Proceed Cue */
+.scroll-cue {
+  position: absolute;
+  z-index: 5;
+  bottom: clamp(18px, 3.6vh, 34px);
+  left: 50%;
+  transform: translateX(-50%) translateY(calc((1 - var(--cue)) * 16px));
+  opacity: var(--cue);
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid #d99b5278;
+  background: #170604cc;
+  color: #ffe8cb;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  box-shadow: 0 10px 28px #080100b8;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.scroll-cue:hover {
+  border-color: #ffb278;
+  background: #280a06e6;
+  color: #fff8ef;
+}
+
+.scroll-cue svg {
+  width: 18px;
+  height: 18px;
+  color: #ff9c63;
+  animation: cue-bob 1.8s ease-in-out infinite;
+}
+
+.hero[data-stage="veena"] .scroll-cue,
+.hero[data-stage="brand"] .scroll-cue,
+.hero[data-stage="open"] .scroll-cue {
+  pointer-events: none;
+}
+
+@keyframes cue-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
   }
 }
-@media (max-width: 1100px) {
-  .intro p {
-    font-size: 0.96rem;
-    max-width: 390px;
+
+@media (max-width: 700px) {
+  .hero {
+    height: 245svh;
+  }
+  .hero-sticky {
+    min-height: 420px;
   }
   .hero-inner {
-    min-height: 340px;
+    align-content: start;
+    padding-top: clamp(24px, 5.5vh, 52px);
+    padding-bottom: 16px;
+  }
+  .veena-wrap {
+    transform: translateY(calc((1 - var(--veena)) * 4% + var(--brand) * 20%))
+      scale(calc(0.9 + var(--veena) * 0.14));
+  }
+  .veena {
+    width: 96vw;
+    height: 50vh;
+  }
+  .intro {
+    padding: 0 4px;
+  }
+  .intro .label {
+    font-size: 0.64rem;
+    letter-spacing: 1.8px;
+  }
+  .intro .label i {
+    display: none;
+  }
+  .intro h1 {
+    font-size: clamp(54px, 16vw, 84px);
+    margin: 10px 0 8px;
+  }
+  .intro .tagline {
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+    max-width: 320px;
   }
   .intro .row {
     gap: 8px;
   }
   .intro button {
     padding: 0 14px;
-    font-size: 0.88rem;
-  }
-}
-@media (max-width: 900px) {
-  .intro {
-    width: 55%;
-  }
-  .intro h1 {
-    font-size: 8.6vw;
-  }
-  .intro button {
-    padding: 0 11px;
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     min-height: 44px;
   }
-  .intro button svg {
-    width: 16px;
-  }
-  .intro .label {
-    font-size: 0.67rem;
-  }
-  .hero-inner {
-    min-height: 300px;
-  }
-  .intro p {
-    max-width: 315px;
-  }
-  .art {
-    width: 56%;
-    right: -1%;
+  .scroll-cue {
+    bottom: 22px;
+    padding: 9px 18px;
+    font-size: 0.72rem;
   }
 }
-@media (max-width: 700px) {
-  .hero-inner {
-    align-items: flex-start;
-    min-height: 0;
-  }
-  .intro {
-    padding: 22px 0 clamp(166px, 48vw, 270px);
-    width: 100%;
-    text-align: center;
-  }
-  .intro h1 {
-    font-size: clamp(52px, 14.6vw, 78px);
-    margin: 8px 0 6px;
-  }
-  .intro .label {
-    font-size: 0.61rem;
-    justify-content: center;
-    letter-spacing: 1.9px;
-  }
-  .intro .label i {
-    display: none;
-  }
-  .intro p {
-    margin: 0 auto 12px;
-    font-size: 0.87rem;
-    line-height: 1.4;
-    max-width: 290px;
-  }
-  .intro .row {
-    justify-content: center;
-    gap: 7px;
-  }
-  .intro button {
-    gap: 5px;
-  }
-  .intro .secondary small {
-    font-size: 0.54rem;
-  }
-  .art {
-    right: 0;
-    top: auto;
-    bottom: -2%;
-    width: 100%;
-    height: clamp(206px, 59vw, 323px);
-    mask-image: linear-gradient(transparent, #000 23%);
-  }
-  .hero:before {
-    background: linear-gradient(#1a0d0a 10%, transparent 60%);
-  }
-  .engraving {
-    width: 500px;
-    height: 500px;
-  }
-  .wings:before {
-    left: -14%;
-  }
-}
+
 @media (max-width: 370px) {
   .intro button {
-    font-size: 0.74rem;
-    padding: 0 8px;
+    font-size: 0.76rem;
+    padding: 0 10px;
   }
   .intro .secondary svg {
     display: none;
+  }
+}
+
+/* Reduced motion: skip scroll stage, immediately reveal parted curtains, Veena & SabhaHop */
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    height: auto;
+    --p: 1;
+    --curtain: 1;
+    --veena: 1;
+    --brand: 1;
+    --cue: 0;
+  }
+  .hero-sticky {
+    position: relative;
+    top: 0;
+    height: auto;
+    min-height: clamp(420px, 68vh, 640px);
+    padding: 40px 0;
+  }
+  .curtains,
+  .curtain-seal,
+  .scroll-cue {
+    display: none;
+  }
+  .scroll-cue svg {
+    animation: none;
   }
 }
