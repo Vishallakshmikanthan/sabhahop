@@ -158,11 +158,13 @@ export function Planner({
         <label>
           Concert day
           <select value={date} onChange={(e) => change(e.target.value)}>
-            {dates.map((d) => (
-              <option value={d} key={d}>
-                {when(d)}
-              </option>
-            ))}
+            {[...new Set([...dates, ...items.map((x) => x.date)])]
+              .sort()
+              .map((d) => (
+                <option value={d} key={d}>
+                  {when(d)}
+                </option>
+              ))}
           </select>
         </label>
         <label>

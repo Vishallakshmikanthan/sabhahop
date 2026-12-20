@@ -7,17 +7,27 @@ Parameters:
   AcademyAllowed:
     Type: String
     Default: 'no'
-    AllowedValues: ['no','yes']
+    AllowedValues: ['no', 'yes']
+  MfacAllowed:
+    Type: String
+    Default: 'no'
+    AllowedValues: ['no', 'yes']
   ScheduleEnabled:
     Type: String
     Default: DISABLED
     AllowedValues: [ENABLED, DISABLED]
+  SsmPrefix:
+    Type: String
+    Default: /sabhahop/staging
+  AdminEmails:
+    Type: String
+    Default: vishallakshmikanthan777@gmail.com
 Globals:
   Function:
     Runtime: nodejs22.x
     Handler: index.handler
     MemorySize: 512
-    Timeout: 15
+    Timeout: 25
     Environment:
       Variables:
         TABLE: !Ref Catalogue
@@ -34,47 +44,117 @@ Resources:
           KeyType: HASH
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-users'
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: name
+          Required: false
+          Mutable: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub '${AWS::StackName}-web'
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+      PreventUserExistenceErrors: ENABLED
+
+  WorkerDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  WorkerQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 90
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt WorkerDLQ.Arn
+        maxReceiveCount: 5
+
   PublicApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
         AllowOrigins:
           - !Ref WebsiteOrigin
-        AllowMethods: [GET, POST]
-        AllowHeaders: [content-type]
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        AllowHeaders: [content-type, authorization, x-sabhahop-org]
       DefaultRouteSettings:
-        ThrottlingBurstLimit: 25
-        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+
   ReadApi:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../dist/api/
+      Environment:
+        Variables:
+          SSM_PREFIX: !Ref SsmPrefix
+          COGNITO_USER_POOL_ID: !Ref UserPool
+          COGNITO_CLIENT_ID: !Ref UserPoolClient
+          ADMIN_EMAILS: !Ref AdminEmails
+          WORKER_QUEUE_URL: !Ref WorkerQueue
       Policies:
         - Statement:
             - Effect: Allow
-              Action: dynamodb:GetItem
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
               Resource: !GetAtt Catalogue.Arn
+            - Effect: Allow
+              Action: ssm:GetParameters
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmPrefix}/*'
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !GetAtt WorkerQueue.Arn
       Events:
-        List:
+        GetProxy:
           Type: HttpApi
-          Properties: {ApiId: !Ref PublicApi, Path: /events, Method: GET}
-        Detail:
+          Properties:
+            ApiId: !Ref PublicApi
+            Path: '/{proxy+}'
+            Method: GET
+        PostProxy:
           Type: HttpApi
-          Properties: {ApiId: !Ref PublicApi, Path: '/events/{id}', Method: GET}
-        Plan:
+          Properties:
+            ApiId: !Ref PublicApi
+            Path: '/{proxy+}'
+            Method: POST
+        PatchProxy:
           Type: HttpApi
-          Properties: {ApiId: !Ref PublicApi, Path: /plans, Method: POST}
-        Repair:
-          Type: HttpApi
-          Properties: {ApiId: !Ref PublicApi, Path: /plans/replan, Method: POST}
+          Properties:
+            ApiId: !Ref PublicApi
+            Path: '/{proxy+}'
+            Method: PATCH
+
   Importer:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../dist/importer/
+      MemorySize: 1024
       Timeout: 60
       Environment:
         Variables:
           ACADEMY_ALLOWED: !Ref AcademyAllowed
+          MFAC_ALLOWED: !Ref MfacAllowed
       Policies:
         - Statement:
             - Effect: Allow
@@ -88,6 +168,37 @@ Resources:
             State: !Ref ScheduleEnabled
             RetryPolicy:
               MaximumRetryAttempts: 0
+
+  Worker:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/worker/
+      Timeout: 45
+      Environment:
+        Variables:
+          SSM_PREFIX: !Ref SsmPrefix
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt Catalogue.Arn
+            - Effect: Allow
+              Action: ssm:GetParameters
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmPrefix}/*'
+      Events:
+        QueueTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt WorkerQueue.Arn
+            BatchSize: 5
+        Maintenance:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(5 minutes)
+            State: ENABLED
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
   ImportErrors:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -102,6 +213,22 @@ Resources:
       Dimensions:
         - Name: FunctionName
           Value: !Ref Importer
+
+  WorkerDLQAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt WorkerDLQ.QueueName
+
 Outputs:
   Endpoint:
     Value: !Sub 'https://${PublicApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
@@ -109,3 +236,11 @@ Outputs:
     Value: !Ref Importer
   CatalogueName:
     Value: !Ref Catalogue
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  WorkerFunction:
+    Value: !Ref Worker
+  WebhookUrl:
+    Value: !Sub 'https://${PublicApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/payments/razorpay/webhook'

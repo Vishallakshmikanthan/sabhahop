@@ -24,19 +24,15 @@ import "./flows.css";
 import { type Show, day, dates } from "../../packages/domain/model";
 import { demo } from "./demo";
 import { Booking, Orders, Organizer, Planner } from "./flows";
-import { useSaved } from "./client";
+import { setSession, useSaved, useSession } from "./client";
 import { useCatalogue } from "./useCatalogue";
+import { AuthModal } from "./AuthModal";
 import { Hero } from "./Hero";
 import { Explore, today } from "./Explore";
 import { EventDetail, Sheet } from "./Concert";
 const local = import.meta.env.DEV;
 const samples = local || import.meta.env.VITE_DEMO === "true";
-const pages = [
-  "Explore",
-  "My Plan",
-  "My Tickets",
-  ...(local ? ["For Organizers"] : []),
-];
+const pages = ["Explore", "My Plan", "My Tickets", "For Organizers"];
 function Mark() {
   return (
     <svg width="42" height="42" viewBox="-24 -24 48 48" aria-hidden="true">
@@ -79,9 +75,11 @@ function App() {
     "date",
     dates.includes(today) ? today : day(0),
   );
-  const date = dates.includes(stored) ? stored : day(0);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(stored) ? stored : day(0);
   const [saved, save] = useSaved<string[]>("saved", []);
   const [menu, toggle] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const session = useSession();
   const [quick, peek] = useState<Show>();
   const [q, search] = useState("");
   const [sample, setSample] = useSaved("demo", samples);
@@ -308,6 +306,30 @@ function App() {
           </div>
           {menu && (
             <div className="popup panel">
+              {!local &&
+                (session ? (
+                  <>
+                    <small>{session.user.email}</small>
+                    <button
+                      onClick={() => {
+                        setSession(null);
+                        toggle(false);
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="cta"
+                    onClick={() => {
+                      toggle(false);
+                      setAuthOpen(true);
+                    }}
+                  >
+                    Sign in / Join
+                  </button>
+                ))}
               {pages.map((p) => (
                 <button key={p} onClick={() => go(p)}>
                   {p}
@@ -360,6 +382,7 @@ function App() {
                   event={event}
                   close={close}
                   tickets={() => go(pages[2], true)}
+                  requireAuth={() => setAuthOpen(true)}
                 />
               ) : (
                 <EventDetail
@@ -401,24 +424,17 @@ function App() {
               />
             </div>
           )}
-          {page === pages[2] &&
-            (local ? (
-              <Orders />
-            ) : (
-              <>
-                <h2>My Tickets</h2>
-                <p>
-                  For tickets bought through an organizer, check the
-                  confirmation from the venue.
-                </p>
-                <button className="outline" onClick={() => go(pages[0])}>
-                  Explore concerts
-                </button>
-              </>
-            ))}
-          {local && page === pages[3] && <Organizer reload={retry} />}
+          {page === pages[2] && (
+            <Orders requireAuth={() => setAuthOpen(true)} />
+          )}
+          {page === pages[3] && (
+            <Organizer reload={retry} requireAuth={() => setAuthOpen(true)} />
+          )}
         </div>
       </main>
+      {authOpen && (
+        <AuthModal close={() => setAuthOpen(false)} onSuccess={retry} />
+      )}
       {quick && (
         <Sheet title="Quick look" close={() => peek(undefined)}>
           <EventDetail

@@ -22,7 +22,7 @@ try {
  sam.cmd validate --lint -t infra/template.yaml --region $Region
  Assert-Success
  $confirm=if ($AutoApprove) {'--no-confirm-changeset'} else {'--confirm-changeset'}
- sam.cmd deploy -t infra/template.yaml --resolve-s3 --stack-name $Stack --region $Region --capabilities CAPABILITY_IAM $confirm --no-fail-on-empty-changeset --parameter-overrides "WebsiteOrigin=$Origin" "AcademyAllowed=$allow" "ScheduleEnabled=$state"
+ sam.cmd deploy -t infra/template.yaml --resolve-s3 --stack-name $Stack --region $Region --capabilities CAPABILITY_IAM $confirm --no-fail-on-empty-changeset --parameter-overrides "WebsiteOrigin=$Origin" "AcademyAllowed=$allow" "MfacAllowed=$allow" "ScheduleEnabled=$state"
  Assert-Success
  $outputs=aws cloudformation describe-stacks --stack-name $Stack --region $Region --query 'Stacks[0].Outputs' --output json --no-cli-pager | ConvertFrom-Json
  Assert-Success

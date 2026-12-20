@@ -1,5 +1,7 @@
 export const academy =
   "https://musicacademymadras.in/100th-annual-concerts-2026/";
+export const mfac =
+  "https://season.mylaporetimes.com/schedules-2026/Mylapore-Fine-Arts-Club.pdf";
 export type Show = {
   id: string;
   date: string;
@@ -16,6 +18,16 @@ export type Show = {
   mode?: "Reserved" | "RSVP" | "General" | "Listing";
   price?: number;
   policy?: string;
+  org?: string;
+  orgName?: string;
+  layout?: string | null;
+  verifiedLayout?: boolean;
+  maxPerOrder?: number;
+  feeBps?: number;
+  taxBps?: number;
+  saleStartsAt?: string | null;
+  saleEndsAt?: string | null;
+  rescheduleNote?: string;
 };
 export const day = (i: number) =>
   new Date(Date.UTC(2026, 11, 19 + i)).toISOString().slice(0, 10);

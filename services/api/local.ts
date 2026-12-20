@@ -3,7 +3,7 @@ import { Pool } from "pg";
 import { createServer } from "vite";
 import { mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { embedded, postgres } from "./store";
+import { embedded, postgres, migrate } from "./store";
 import { commerce, expire, Fault } from "./commerce";
 import { demo } from "../../apps/web/demo";
 import { read } from "../importer/local";
@@ -18,7 +18,7 @@ if (!existsSync(".local/signing"))
 const pool = process.env.SANDBOX_DATABASE_URL
   ? new Pool({ connectionString: process.env.SANDBOX_DATABASE_URL, max: 4 })
   : null;
-if (pool) await pool.query(readFileSync("db/001.sql", "utf8"));
+if (pool) await migrate(pool);
 const db = pool
   ? postgres(pool)
   : await embedded(new PGlite(".local/postgres"));
@@ -98,7 +98,14 @@ const server = await createServer({
             const raw = Buffer.concat(chunks).toString();
             const body = JSON.parse(raw || "{}");
             let value;
-            if (
+            if (path === "/config" && method === "GET") {
+              value = {
+                auth: false,
+                booking: true,
+                razorpay: !!gateway,
+                razorpayMode: "test",
+              };
+            } else if (
               gateway &&
               path === "/payments/razorpay/webhook" &&
               method === "POST"
@@ -139,7 +146,18 @@ const server = await createServer({
               if (body.sandbox)
                 data.events = data.events.filter((e) => !e.source);
               value = catalogue(method, path, searchParams, body, data);
-            } else value = await dispatch(method, path, body, "visitor");
+            } else {
+              const orgHeader =
+                searchParams.get("org") ||
+                String(req.headers["x-sabhahop-org"] || "") ||
+                "lotus";
+              value = await dispatch(method, path, body, "visitor", orgHeader, {
+                email: "visitor@local.test",
+                name: "Sandbox Visitor",
+                admin: true,
+                query: searchParams,
+              });
+            }
             if (!value) throw new Fault("Unavailable", 404);
             if (path === "/orders" && method === "POST")
               value = { ...value, gateway: !!gateway };

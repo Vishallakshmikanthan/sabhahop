@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { embedded, postgres } from "../services/api/store";
+import { embedded, postgres, migrate } from "../services/api/store";
 import { Pool } from "pg";
-import { readFileSync } from "node:fs";
 import { commerce, expire } from "../services/api/commerce";
 import { randomUUID } from "node:crypto";
 test("Transactional ticket lifecycle", async (t) => {
@@ -11,7 +10,7 @@ test("Transactional ticket lifecycle", async (t) => {
     ? new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 6 })
     : null;
   const pg = pool ? null : new PGlite();
-  if (pool) await pool.query(readFileSync("db/001.sql", "utf8"));
+  if (pool) await migrate(pool);
   const db = pool ? postgres(pool) : await embedded(pg!);
   t.after(async () => {
     if (pool) await pool.end();

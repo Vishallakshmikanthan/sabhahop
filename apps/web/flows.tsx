@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Armchair } from "lucide-react";
-import { api } from "./client";
+import { api, useSession } from "./client";
 import {
   layout,
   cash,
@@ -12,17 +12,31 @@ import {
 export { Planner } from "./Planner";
 export { Organizer } from "./Organizer";
 import { Hall } from "./Hall";
+
 type Order = {
   gateway?: boolean;
+  razorpayMode?: "test" | "live";
   id: string;
   amount: number;
+  subtotal?: number;
+  platform_fee?: number;
+  tax?: number;
   expires: string;
   status: string;
-  snapshot: { show: Show; seats: string[]; qty: number };
+  payment_status?: string;
+  snapshot: {
+    show: Show;
+    seats: string[];
+    qty: number;
+    fees?: number;
+    tax?: number;
+  };
   tickets: { seat: string; state: string; token?: string }[];
 };
+
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Please retry";
+
 function QR({ value }: { value: string }) {
   const [url, set] = useState("");
   useEffect(() => {
@@ -38,18 +52,56 @@ function QR({ value }: { value: string }) {
     </div>
   );
 }
-export function Orders() {
+
+export function Orders({ requireAuth }: { requireAuth?: () => void }) {
+  const session = useSession();
   const [orders, set] = useState<Order[]>([]),
     [message, msg] = useState("Loading passes…");
+  const isProd = !import.meta.env.DEV;
+
   function load() {
     api("/orders")
       .then((r) => {
         set(r);
-        msg(r.length ? "" : "No bookings yet. Try the demo hall from Explore.");
+        msg(
+          r.length
+            ? ""
+            : isProd
+              ? "No bookings yet. Explore verified SabhaHop concerts to RSVP or book tickets."
+              : "No bookings yet. Try the demo hall from Explore.",
+        );
       })
       .catch((e) => msg(errorText(e)));
   }
-  useEffect(load, []);
+
+  useEffect(() => {
+    if (isProd && !session) return;
+    load();
+  }, [session?.idToken]);
+
+  // Auto-poll if any order is awaiting webhook confirmation
+  useEffect(() => {
+    if (isProd && !session) return;
+    const pending = orders.some((o) =>
+      ["PAYMENT_PENDING", "REFUND_PENDING"].includes(o.status),
+    );
+    if (!pending) return;
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [orders, session?.idToken]);
+
+  if (isProd && !session) {
+    return (
+      <div className="stack">
+        <h2>My Tickets</h2>
+        <p>Sign in to view your confirmed bookings, QR passes, and refund status.</p>
+        <button className="cta" onClick={requireAuth}>
+          Sign in
+        </button>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="spread">
@@ -58,7 +110,11 @@ export function Orders() {
           Refresh
         </button>
       </div>
-      <p>Sandbox · No real admission or charges.</p>
+      <p>
+        {isProd
+          ? `Signed in as ${session?.user.email}. QR passes appear automatically once server payment or RSVP is confirmed.`
+          : "Sandbox · No real admission or charges."}
+      </p>
       <p role="status">{message}</p>
       <div className="grid">
         {orders.map((o) => {
@@ -67,6 +123,9 @@ export function Orders() {
             <section key={o.id} className="panel pass">
               <small>
                 {o.status.replaceAll("_", " ")} · {cash(o.amount)}
+                {o.payment_status && o.payment_status !== "CAPTURED"
+                  ? " · Payment " + o.payment_status.replaceAll("_", " ")
+                  : ""}
               </small>
               <h3>{e.artist}</h3>
               <p>
@@ -82,7 +141,11 @@ export function Orders() {
                   {t.token && (
                     <>
                       <QR value={t.token} />
-                      <p>Present once at the demo door.</p>
+                      <p>
+                        {isProd
+                          ? "Present this QR once at the sabha door."
+                          : "Present once at the demo door."}
+                      </p>
                     </>
                   )}
                 </div>
@@ -95,7 +158,9 @@ export function Orders() {
                   onClick={async () => {
                     if (
                       confirm(
-                        "Cancel the entire demo order and void these passes?",
+                        isProd
+                          ? "Cancel this booking and void these passes? Refund rules from the organizer apply."
+                          : "Cancel the entire demo order and void these passes?",
                       )
                     )
                       try {
@@ -103,20 +168,20 @@ export function Orders() {
                           reason: "Customer cancellation",
                         });
                         load();
-                      } catch (e) {
-                        msg(errorText(e));
+                      } catch (err) {
+                        msg(errorText(err));
                       }
                   }}
                 >
                   Cancel booking
                 </button>
               )}
-              {o.status === "RESERVED" && (
+              {!isProd && o.status === "RESERVED" && (
                 <button
                   onClick={() =>
                     api("/orders/" + o.id + "/simulate", {})
                       .then(load)
-                      .catch((e) => msg(errorText(e)))
+                      .catch((err) => msg(errorText(err)))
                   }
                 >
                   Complete demo checkout
@@ -129,15 +194,23 @@ export function Orders() {
     </>
   );
 }
+
 export function Booking({
   event: e,
   close,
   tickets,
+  requireAuth,
 }: {
   event: Show;
   close: () => void;
   tickets: () => void;
+  requireAuth?: () => void;
 }) {
+  const session = useSession();
+  const isRealEvent = e.id.startsWith("org-");
+  const canTransact = isRealEvent || import.meta.env.DEV;
+  const needsSignIn = isRealEvent && !import.meta.env.DEV && !session;
+
   const [mode, view] = useState("Map"),
     [selection, pick] = useState<Seat[]>([]),
     [focus, look] = useState(layout.seats[41]),
@@ -145,54 +218,87 @@ export function Booking({
     [stock, set] = useState<{
       seats: Record<string, string>;
       remaining: number;
+      layout?: string | null;
+      ticketingStatus?: string;
+      maxPerOrder?: number;
+      feeBps?: number;
+      taxBps?: number;
     }>(),
     [message, msg] = useState(""),
     [busy, wait] = useState(false),
     [sale, reserve] = useState<Order>(),
     [now, time] = useState(Date.now()),
     [key, renew] = useState(crypto.randomUUID());
-  const assigned = e.mode === "Reserved",
-    amount = assigned
-      ? selection.reduce((a, b) => a + b.price, 0)
-      : qty * e.price!;
+
+  const assigned = e.mode === "Reserved";
+  const maxPerOrder = stock?.maxPerOrder ?? e.maxPerOrder ?? 6;
+  const feeBps = stock?.feeBps ?? e.feeBps ?? 0;
+  const taxBps = stock?.taxBps ?? e.taxBps ?? 0;
+  const subtotal = assigned
+    ? selection.reduce((a, b) => a + b.price, 0)
+    : qty * (e.price ?? 0);
+  const platformFee = Math.round((subtotal * feeBps) / 10000);
+  const tax = Math.round((platformFee * taxBps) / 10000);
+  const amount = subtotal + platformFee + tax;
+
   const remaining = sale
     ? Math.max(0, Math.ceil((Date.parse(sale.expires) - now) / 1000))
     : 0;
+
   async function load() {
     try {
       const s = await api("/events/" + e.id + "/inventory");
-      if (assigned && s.layout !== layout.version)
+      if (assigned && s.layout && s.layout !== layout.version && !s.seatsSpec)
         throw Error("Layout mismatch");
       set(s);
       pick((a) => a.filter((t) => !s.seats[t.id]));
     } catch {
       set(undefined);
-      msg("Inventory unavailable. You can still preview the fictional hall.");
+      msg(
+        isRealEvent
+          ? "Live inventory temporarily unavailable. Please retry."
+          : "Inventory unavailable. You can still preview the fictional hall.",
+      );
     }
   }
+
   useEffect(() => {
-    if (import.meta.env.DEV) void load();
-    else msg("Illustrative demo only. Booking is disabled.");
-  }, [e.id]);
+    if (canTransact) {
+      void load();
+      const poll = setInterval(() => {
+        if (!sale) void load();
+      }, 10000);
+      return () => clearInterval(poll);
+    } else {
+      msg("Illustrative demo only. Booking is disabled.");
+    }
+  }, [e.id, sale]);
+
   useEffect(() => {
     if (sale) {
       const t = setInterval(() => time(Date.now()), 1000);
       return () => clearInterval(t);
     }
   }, [sale]);
+
   function select(s: Seat) {
     look(s);
     if (stock?.seats[s.id] || busy) return;
-    if (selection.length === 6 && !selection.includes(s)) {
-      msg("Choose up to six places. Remove one to change seats.");
+    if (selection.length === maxPerOrder && !selection.includes(s)) {
+      msg(`Choose up to ${maxPerOrder} places. Remove one to change seats.`);
       return;
     }
     if (stock) msg("");
     renew(crypto.randomUUID());
     if (selection.includes(s)) pick(selection.filter((x) => x !== s));
-    else if (selection.length < 6) pick([...selection, s]);
+    else if (selection.length < maxPerOrder) pick([...selection, s]);
   }
+
   async function checkout(fail = false) {
+    if (needsSignIn) {
+      requireAuth?.();
+      return;
+    }
     wait(true);
     msg("");
     try {
@@ -209,23 +315,41 @@ export function Booking({
           reserve(s);
           time(Date.now());
         }
-      } else if (sale.gateway) {
-        const session = await api("/payments/session", { id: sale.id });
+      } else if (sale.gateway || !import.meta.env.DEV) {
+        const sessionData = await api("/payments/session", { id: sale.id });
         const win = window as any;
         if (!win.Razorpay)
           await new Promise<void>((resolve, reject) => {
             const script = document.createElement("script");
             script.src = "https://checkout.razorpay.com/v1/checkout.js";
             script.onload = () => resolve();
-            script.onerror = () => reject(Error("Test checkout unavailable."));
+            script.onerror = () =>
+              reject(Error("Razorpay checkout script unavailable."));
             document.head.append(script);
           });
         new win.Razorpay({
-          ...session,
-          name: "SabhaHop TEST",
+          key: sessionData.key,
+          amount: sessionData.amount,
+          currency: sessionData.currency,
+          order_id: sessionData.order_id,
+          name:
+            sessionData.mode === "live" ? "SabhaHop" : "SabhaHop (Test Mode)",
+          description: `${e.artist} · ${when(e.date)}`,
+          prefill: session?.user
+            ? { name: session.user.name, email: session.user.email }
+            : undefined,
           handler: () => {
-            msg("Payment pending server verification. Refresh My Tickets.");
+            msg(
+              "Payment received — awaiting server webhook verification. Redirecting to My Tickets…",
+            );
             tickets();
+          },
+          modal: {
+            ondismiss: () => {
+              msg(
+                "Checkout closed. Your seats remain held until the timer expires.",
+              );
+            },
           },
         }).open();
       } else {
@@ -245,6 +369,12 @@ export function Booking({
       wait(false);
     }
   }
+
+  const closedStatus =
+    stock?.ticketingStatus && stock.ticketingStatus !== "OPEN"
+      ? stock.ticketingStatus
+      : "";
+
   return (
     <>
       <button onClick={close}>
@@ -254,14 +384,28 @@ export function Booking({
       <h2>{e.artist}</h2>
       <p>
         {when(e.date)} · {times(e)} · {e.venue} ·{" "}
-        {assigned ? "Illustrative hall · Demo only" : "Fictional demo"}
+        {isRealEvent
+          ? e.orgName
+            ? `Live booking · ${e.orgName}`
+            : "Live booking"
+          : assigned
+            ? "Illustrative hall · Demo only"
+            : "Fictional demo"}
       </p>
       <div className="split booking">
         <section className="panel stack">
           {sale ? (
             <>
-              <h3>Demo checkout</h3>
-              <p>No money will move. Your seats are reserved for</p>
+              <h3>
+                {isRealEvent && !import.meta.env.DEV
+                  ? "Complete payment"
+                  : "Demo checkout"}
+              </h3>
+              <p>
+                {isRealEvent && !import.meta.env.DEV
+                  ? "Your places are atomically held in PostgreSQL for"
+                  : "No money will move. Your seats are reserved for"}
+              </p>
               <h2 className="hold-clock">
                 {remaining
                   ? Math.floor(remaining / 60) +
@@ -276,10 +420,11 @@ export function Booking({
                     className="cta"
                     onClick={() => checkout()}
                   >
-                    {sale.gateway ? "Razorpay test" : "Simulate payment"} ·{" "}
-                    {cash(amount)}
+                    {sale.gateway || !import.meta.env.DEV
+                      ? `Pay with Razorpay · ${cash(amount)}`
+                      : `Simulate payment · ${cash(amount)}`}
                   </button>
-                  {!sale.gateway && (
+                  {import.meta.env.DEV && !sale.gateway && (
                     <button disabled={busy} onClick={() => checkout(true)}>
                       Test failure
                     </button>
@@ -316,17 +461,24 @@ export function Booking({
                   aria-label="Places"
                   disabled={busy}
                   value={qty}
-                  onChange={(e) => {
-                    count(+e.target.value);
+                  onChange={(ev) => {
+                    count(+ev.target.value);
                     renew(crypto.randomUUID());
                   }}
                 >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
+                  {Array.from({ length: maxPerOrder }, (_, i) => i + 1).map(
+                    (n) => (
+                      <option key={n}>{n}</option>
+                    ),
+                  )}
                 </select>
               </label>
-              {stock && <p>{stock.remaining} remaining</p>}
+              {stock && (
+                <p>
+                  {stock.remaining} remaining
+                  {closedStatus ? ` · ${closedStatus.replaceAll("_", " ")}` : ""}
+                </p>
+              )}
             </>
           )}
         </section>
@@ -355,39 +507,44 @@ export function Booking({
             )
           ) : (
             <p className="quantity">
-              {qty} × {cash(e.price!)}
+              {qty} × {cash(e.price ?? 0)}
             </p>
           )}
-          <div className="fees">Fees and taxes · ₹0</div>
+          <div className="fees">
+            Fees and taxes · {cash(platformFee + tax)}
+          </div>
           <strong>
             Total · {cash(amount)}
             <span className="mobile-total">
               {assigned && selection.length
                 ? selection.map((s) => s.id).join(", ") + " · "
                 : ""}
-              Demo only
+              {isRealEvent ? "Live" : "Demo only"}
             </span>
           </strong>
           <p className="policy">{e.policy}</p>
-          {!sale && import.meta.env.DEV && (
+          {!sale && canTransact && (
             <button
               className="cta"
               disabled={
                 !stock ||
                 busy ||
+                !!closedStatus ||
                 (assigned ? !selection.length : qty > stock.remaining)
               }
               onClick={() => checkout()}
             >
               {busy
                 ? "Checking…"
-                : assigned || amount
-                  ? "Hold and continue"
-                  : "Confirm free RSVP"}
+                : needsSignIn
+                  ? "Sign in to book"
+                  : assigned || amount
+                    ? "Hold and continue"
+                    : "Confirm free RSVP"}
             </button>
           )}
           <div role="status">{message}</div>
-          {import.meta.env.DEV && !stock && message && (
+          {canTransact && !stock && message && (
             <button
               onClick={() => {
                 msg("");

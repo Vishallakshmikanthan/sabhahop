@@ -53,6 +53,10 @@ test("event cards distinguish published schedules, bookable shows and organizer 
   assert.equal(provenance(demo[0], true), "Book on SabhaHop");
   assert.equal(provenance(demo[0], false), "Demo preview");
   assert.equal(
+    provenance({ ...demo[0], id: "org-123" }, false),
+    "Book on SabhaHop",
+  );
+  assert.equal(
     provenance({ ...demo[0], mode: "Listing" }, true),
     "Organizer website",
   );

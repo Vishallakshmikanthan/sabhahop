@@ -4,8 +4,18 @@ import type { Pool } from "pg";
 export type Row = Record<string, any>;
 export type Query = (sql: string, args?: unknown[]) => Promise<Row[]>;
 export type Store = <T>(f: (q: Query) => Promise<T>) => Promise<T>;
+export function schemaSql() {
+  return (
+    readFileSync("db/001.sql", "utf8") +
+    "\n" +
+    readFileSync("db/002.sql", "utf8")
+  );
+}
+export async function migrate(pool: Pool) {
+  await pool.query(schemaSql());
+}
 export async function embedded(db: PGlite): Promise<Store> {
-  await db.exec(readFileSync("db/001.sql", "utf8"));
+  await db.exec(schemaSql());
   return async (f) =>
     db.transaction((tx) =>
       f(async (sql, args) => (await tx.query<Row>(sql, args)).rows),

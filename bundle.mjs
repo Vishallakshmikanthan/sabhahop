@@ -1,6 +1,6 @@
 import { build } from "esbuild";
 await Promise.all(
-  ["api", "importer"].map((name) =>
+  ["api", "importer", "worker"].map((name) =>
     build({
       entryPoints: ["services/" + name + "/lambda.ts"],
       bundle: true,

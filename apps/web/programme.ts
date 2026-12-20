@@ -65,5 +65,6 @@ export function admission(e: Show) {
 export function provenance(e: Show, dev = false) {
   if (e.source) return "Published schedule";
   if (!e.mode || e.mode === "Listing") return "Organizer website";
+  if (e.id.startsWith("org-")) return "Book on SabhaHop";
   return dev ? "Book on SabhaHop" : "Demo preview";
 }

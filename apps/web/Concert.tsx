@@ -177,11 +177,14 @@ export function EventDetail({
   compact?: boolean;
 }) {
   const saved = a.saved.includes(e.id);
+  const isRealOrg = e.id.startsWith("org-");
   const source = e.source
     ? new URL(e.source).hostname
-    : e.id.startsWith("sample")
-      ? "Fictional demo programme"
-      : "Sandbox organizer";
+    : isRealOrg
+      ? e.orgName
+        ? "Verified organizer · " + e.orgName
+        : "Verified organizer"
+      : "Fictional demo programme";
   const offer =
     e.mode === "Reserved"
       ? "Select seats"
@@ -190,6 +193,7 @@ export function EventDetail({
         : e.mode === "RSVP"
           ? "RSVP"
           : "";
+  const canBook = !e.source && !!offer && (isRealOrg || import.meta.env.DEV);
   return (
     <>
       {!compact && (
@@ -214,9 +218,14 @@ export function EventDetail({
             <div>
               <Ticket />
               {admission(e)}
-              {!e.source && offer ? " · Demo only" : ""}
+              {!e.source && !isRealOrg && offer ? " · Demo only" : ""}
             </div>
           </div>
+          {e.rescheduleNote && (
+            <p role="status">
+              <strong>Rescheduled:</strong> {e.rescheduleNote}
+            </p>
+          )}
           {!compact && e.details && <p>{e.details}</p>}
           {e.policy && <p>{e.policy}</p>}
           <p className="source">
@@ -245,8 +254,7 @@ export function EventDetail({
                 Organizer website <ArrowUpRight />
               </a>
             ) : (
-              offer &&
-              import.meta.env.DEV && (
+              canBook && (
                 <button className="cta" onClick={book}>
                   {offer}
                 </button>

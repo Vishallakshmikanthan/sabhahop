@@ -61,7 +61,7 @@ export function useCatalogue(sandbox: boolean) {
     () =>
       sandbox
         ? [...demo, ...state.events.filter((e) => e.id.startsWith("org-"))]
-        : state.events.filter((e) => e.source),
+        : state.events.filter((e) => e.source || e.id.startsWith("org-")),
     [sandbox, state.events],
   );
   return {

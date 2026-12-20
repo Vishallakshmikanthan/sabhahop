@@ -178,7 +178,10 @@ export function Explore({
   const ribbon = useRef<HTMLDivElement>(null);
   const result = programme(items, date, q, filters, feed);
   const { current, upcoming, matches, status, next, filtered } = result;
-  const index = dates.indexOf(date);
+  const allDates = [
+    ...new Set([...dates, ...items.map((e) => e.date)]),
+  ].sort();
+  const index = allDates.indexOf(date);
   const top = () => document.querySelector("#concerts")?.scrollIntoView();
   useLayoutEffect(() => {
     const el = ribbon.current!;
@@ -230,7 +233,7 @@ export function Explore({
             value={date}
             onChange={(ev) => choose(ev.target.value)}
           >
-            {dates.map((d) => (
+            {allDates.map((d) => (
               <option key={d} value={d}>
                 {when(d)}
               </option>
@@ -239,14 +242,14 @@ export function Explore({
         </label>
         <div className="date-scroll">
           <button
-            disabled={!index}
+            disabled={index <= 0}
             aria-label="Previous date"
-            onClick={() => choose(dates[index - 1])}
+            onClick={() => choose(allDates[index - 1])}
           >
             <ChevronLeft />
           </button>
           <div className="ribbon" ref={ribbon}>
-            {dates.map((d) => (
+            {allDates.map((d) => (
               <button
                 key={d}
                 aria-label={when(d)}
@@ -262,9 +265,9 @@ export function Explore({
             ))}
           </div>
           <button
-            disabled={index === dates.length - 1}
+            disabled={index < 0 || index === allDates.length - 1}
             aria-label="Next date"
-            onClick={() => choose(dates[index + 1])}
+            onClick={() => choose(allDates[index + 1])}
           >
             <ChevronRight />
           </button>
@@ -322,7 +325,8 @@ export function Explore({
       {!sandbox && meta?.run && (
         <div className="sync-meta">
           <span>
-            Published schedule · AWS Lambda sync run <code>{meta.run}</code>
+            Live catalogue ({items.length} concerts) · AWS sync run{" "}
+            <code>{meta.run}</code>
             {meta.checked
               ? " · Checked " +
                 new Date(meta.checked).toLocaleString("en-IN", {
@@ -334,7 +338,7 @@ export function Explore({
               : ""}
           </span>
           <a href={academy} target="_blank" rel="noreferrer">
-            Organizer website <ArrowUpRight />
+            Music Academy <ArrowUpRight />
           </a>
         </div>
       )}
