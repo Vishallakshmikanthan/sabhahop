@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 26" width="1200" height="26" role="presentation">
+  <defs>
+    <linearGradient id="divg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e8b96c" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#e8b96c" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#ff8a4c" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#e8b96c" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#e8b96c" stop-opacity="0"/>
+    </linearGradient>
+    <style>
+      .gl { animation: glow 3.6s ease-in-out infinite; }
+      @keyframes glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    </style>
+  </defs>
+  <rect x="40" y="12" width="1120" height="1.5" fill="url(#divg)"/>
+  <g class="gl" transform="translate(600,13)">
+    <polygon points="0,-7 7,0 0,7 -7,0" fill="#ff8a4c"/>
+    <polygon points="0,-4 4,0 0,4 -4,0" fill="#fff3dc"/>
+  </g>
+</svg>

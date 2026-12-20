@@ -7,7 +7,7 @@
 - **Live Web App (AWS Amplify Hosting):** https://main.d1fek6hh19s2qr.amplifyapp.com
 - **Public API (AWS API Gateway + Lambda + DynamoDB, `ap-south-1`):** https://98c5qzkx5c.execute-api.ap-south-1.amazonaws.com
 - **Public Repository:** https://github.com/Vishallakshmikanthan/sabhahop
-- **Demo Video (< 3 min):** *(Record using the cue sheet below and paste the public/unlisted YouTube URL into the submission form.)*
+- **Demo Video (< 3 min):** https://youtu.be/zGsDOgcXptE
 
 ## Problem & Solution
 
@@ -65,5 +65,5 @@ Use [DEMO.md](DEMO.md) alongside the live AWS links above:
 - [x] Clean repo check (no secrets, credentials, or `.local/` files committed)
 - [x] Live AWS SAM backend + Amplify Hosting verified signed out
 - [x] AI coding tools and third-party licenses credited
-- [ ] Record and upload <3 min public/unlisted YouTube demo video
+- [x] Record and upload <3 min public/unlisted YouTube demo video (https://youtu.be/zGsDOgcXptE)
 - [ ] Verify student eligibility and submit on the Winter Hacks form before **midnight IST, Sunday Dec 20, 2026**
